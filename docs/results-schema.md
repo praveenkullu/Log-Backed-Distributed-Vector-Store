@@ -63,7 +63,10 @@ mandatory: a figure whose caption cannot name its hardware is not publishable (P
 | `missing_partitions` | array of int | Empty when coverage is 1.0 |
 | `wall_ms` | float | Driver-measured duration of the step |
 | `shards_reachable` | int | For F4 sweeps |
-| `placement_mode` | string | `hash` \| `centroid`; repeated per step so a plot never needs the manifest |
+| `placement_mode` | string | `hash` \| `centroid` \| `none` (baselines only, ADR-005); repeated per step so a plot never needs the manifest |
+
+A search step skipped by the runtime levers is written with `n = 0` and `recall_at_10 = null`
+(ADR-005).
 
 ## latency.jsonl — one record per query
 

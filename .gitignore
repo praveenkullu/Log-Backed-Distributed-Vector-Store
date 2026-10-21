@@ -6,3 +6,5 @@ __pycache__/
 /data/
 # results/ is generated output, but it is committed per run, so it is not ignored here.
 .DS_Store
+/deploy/compose.yaml
+/results/*/driver.log.tmp

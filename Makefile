@@ -78,24 +78,36 @@ test-py-stubs: $(VENV_STAMP) ## Check the Python stubs import
 
 # ---------------------------------------------------------------- stack (M6 owns deploy/)
 
+.PHONY: images
+images: ## Build the Go, sidecar and driver images
+	docker build -f deploy/Dockerfile.go -t vectorstore/go:dev .
+	docker build -f sidecar/Dockerfile -t vectorstore/sidecar:dev .
+	docker build -f deploy/Dockerfile.driver -t vectorstore/driver:dev .
+
+.PHONY: render
+render: ## Render deploy/compose.yaml for PROFILE
+	@test -f $(PROFILE_ENV) || { echo "$(PROFILE_ENV) missing: unknown profile '$(PROFILE)'"; exit 1; }
+	python3 deploy/render.py $(PROFILE) > $(COMPOSE)
+
 .PHONY: up
-up: ## Bring up the stack: make up PROFILE=single|lan|cloud
-	@test -f $(COMPOSE) || { echo "$(COMPOSE) missing: M6 (deploy) has not landed yet"; exit 1; }
-	@test -f $(PROFILE_ENV) || { echo "$(PROFILE_ENV) missing: unknown profile '$(PROFILE)' or M6 not landed"; exit 1; }
+up: render ## Bring up the stack: make up PROFILE=single|lan|cloud
 	@if [ "$(PROFILE)" = single ]; then \
-	  docker compose --env-file $(PROFILE_ENV) -f $(COMPOSE) up -d; \
+	  docker compose -f $(COMPOSE) up -d; \
 	else \
-	  set -a && . ./$(PROFILE_ENV) && set +a && docker stack deploy -c $(COMPOSE) $(STACK); \
+	  NETWORK_DRIVER=overlay docker stack deploy -c $(COMPOSE) $(STACK); \
 	fi
 
 .PHONY: down
-down: ## Tear down the stack for PROFILE
-	@test -f $(COMPOSE) || { echo "$(COMPOSE) missing: M6 (deploy) has not landed yet"; exit 1; }
+down: ## Tear down the stack for PROFILE (keeps volumes; make clean-volumes drops them)
 	@if [ "$(PROFILE)" = single ]; then \
-	  docker compose --env-file $(PROFILE_ENV) -f $(COMPOSE) down; \
+	  docker compose -f $(COMPOSE) down; \
 	else \
 	  docker stack rm $(STACK); \
 	fi
+
+.PHONY: clean-volumes
+clean-volumes: ## Drop the log and checkpoint volumes (Profile S)
+	docker compose -f $(COMPOSE) down -v
 
 .PHONY: preflight
 preflight: ## Node checks before lan/cloud campaigns (scripts/preflight.sh, M6)
