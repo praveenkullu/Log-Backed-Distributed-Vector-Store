@@ -128,3 +128,10 @@ runbook loop and recall path on real data with no cluster at all.
 
 Plotting (M11), fault-injection backends (M10 — you call its interface), the dataset and GT (M7),
 the baselines (M8), and anything in Go.
+
+## Amendment (ADR-003, 2026-10-21)
+
+Each (namespace, partition) pair is its own HNSW graph: write and search the index namespace
+`index.PartitionNamespace(ns, p)` (`"ns#p"`). An applied offset is the *next* offset to apply, so
+a record at offset `o` is searchable once the partition's applied offset is `> o`; to read your own
+write, send `min_offset = o + 1`.

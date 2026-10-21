@@ -153,3 +153,10 @@ one shard slow past the deadline (counts as missing, query still returns).
 
 Index internals (M1), choosing a partition for a *vector* (M2), consumption and replay (M3), the
 shard service itself (M4), the compose topology (M6), and the experiments (M9/M11).
+
+## Amendment (ADR-003, 2026-10-21)
+
+Each (namespace, partition) pair is its own HNSW graph: write and search the index namespace
+`index.PartitionNamespace(ns, p)` (`"ns#p"`). An applied offset is the *next* offset to apply, so
+a record at offset `o` is searchable once the partition's applied offset is `> o`; to read your own
+write, send `min_offset = o + 1`.

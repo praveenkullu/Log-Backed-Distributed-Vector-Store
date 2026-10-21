@@ -125,3 +125,10 @@ silent data loss, which is the single worst bug available in this module.
 The shard gRPC service (M4 — it wires you up), partition assignment logic (M2), the index itself
 (M1), executing the move of a partition between shards (M5 drives it; you provide the replay),
 and the F2/F3 experiments (M9/M11).
+
+## Amendment (ADR-003, 2026-10-21)
+
+Each (namespace, partition) pair is its own HNSW graph: write and search the index namespace
+`index.PartitionNamespace(ns, p)` (`"ns#p"`). An applied offset is the *next* offset to apply, so
+a record at offset `o` is searchable once the partition's applied offset is `> o`; to read your own
+write, send `min_offset = o + 1`.

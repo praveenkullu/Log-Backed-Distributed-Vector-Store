@@ -114,11 +114,18 @@ message Centroid { uint32 partition = 1; repeated float values = 2; }
 message MovePartitionRequest { uint32 partition = 1; string to_shard = 2; }
 ```
 
+**Applied offsets (ADR-003).** An applied offset is the *next* offset to apply (Kafka convention).
+A record at offset `o` is searchable once `offset_by_partition[p] > o`, so a driver waiting for its
+own write sends `min_offset = o + 1`.
+
 **Error semantics (frozen).** `min_coverage` not met → `FAILED_PRECONDITION` with the achieved
 coverage in the status detail. `min_offset` not met by any replica → `UNAVAILABLE`. Unknown
 namespace → empty result with `coverage = 1.0`, never an error.
 
 ## Contract 2 — `internal/index.Index`
+
+**ADR-003:** each (namespace, partition) pair is its own graph. Writers and readers use the index
+namespace `index.PartitionNamespace(ns, p)` (`"ns#p"`), never the bare user namespace.
 
 The single seam between M1 (implementations) and M4 (consumer). Nothing else may import an
 implementation package directly.
@@ -159,7 +166,7 @@ Exceeding it returns `ErrAtCapacity`; the shard must log and fail loudly, never 
 
 ## Contract 3 — config keys
 
-**Contract version v1.1** (ADR-002 changed the `VS_SIDECAR_ADDR` default).
+**Contract version v1.2** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets).
 
 Every key is read via `internal/config` only. No `localhost`, no hardcoded IPs, no hardcoded
 timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` feeds

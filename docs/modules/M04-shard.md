@@ -106,3 +106,10 @@ plus everything M1 and M3 read (you construct them, so you pass their config thr
 
 Fan-out and merge across shards (M5), choosing a partition for a vector (M2 — you only *filter* by
 partition), the index internals (M1), consumer/replay internals (M3), and the compose topology (M6).
+
+## Amendment (ADR-003, 2026-10-21)
+
+Each (namespace, partition) pair is its own HNSW graph: write and search the index namespace
+`index.PartitionNamespace(ns, p)` (`"ns#p"`). An applied offset is the *next* offset to apply, so
+a record at offset `o` is searchable once the partition's applied offset is `> o`; to read your own
+write, send `min_offset = o + 1`.
