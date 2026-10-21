@@ -45,7 +45,9 @@ Config keys you read (M0 contract 3): `VS_INDEX_BACKEND`, `VS_SIDECAR_ADDR`, `VS
 ## Build order
 
 1. **Sidecar first.** `sidecar/server.py`: hnswlib behind gRPC, one process per shard, co-located
-   (the sidecar address defaults to localhost deliberately — it is not a network hop).
+   (the sidecar is its own service `sidecar-{i}-r{j}`, on the same node as its shard; `VS_SIDECAR_ADDR`
+   resolves to `sidecar-{i}-r{j}:50100` unless set explicitly — ADR-002). The Go client must retry
+   connecting, since the two containers start in no fixed order.
    - `init_index` on startup from the env config; one `hnswlib.Index` per namespace.
    - `MarkDelete` → `mark_deleted`; `Add` of an existing id → `mark_deleted` then `add_items`.
    - `Snapshot`/`Load` → `save_index` / `load_index` per namespace plus a small JSON manifest of
@@ -66,7 +68,8 @@ startup. Returning `ErrAtCapacity` mid-campaign after six hours is the expensive
 
 ## How to test with no other module present
 
-- `make sidecar-up` runs the Python server alone; the Go client talks to it over localhost.
+- `make sidecar-up` runs the Python server alone; the Go client talks to it via an explicit
+  `VS_SIDECAR_ADDR` (any local address in tests).
 - Load the 1M SIFT slice (M7's fetcher, or any local `.fvecs`) and check recall@10 against
   brute force on 1k queries — expect ≥ 0.95 at `ef_search=64`, `M=16`.
 - Benchmark: `go test ./internal/index/... -bench=. -benchtime=30s`, reporting p50/p99 for

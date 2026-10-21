@@ -61,6 +61,9 @@ func TestOverrides(t *testing.T) {
 	if c.Profile != "lan" || len(c.LogBrokers) != 2 || c.LogBrokers[1] != "redpanda-1:9092" {
 		t.Errorf("got profile=%s brokers=%v", c.Profile, c.LogBrokers)
 	}
+	if c.SidecarAddr != "sidecar-3-r1:50100" || c.Dump()["VS_SIDECAR_ADDR"] != "sidecar-3-r1:50100" {
+		t.Errorf("sidecar address not derived from shard and replica (ADR-002): %q", c.SidecarAddr)
+	}
 	if c.ReplicaName() != "shard-3-r1" {
 		t.Errorf("ReplicaName = %s", c.ReplicaName())
 	}
@@ -95,6 +98,16 @@ func TestRejects(t *testing.T) {
 		} else if !strings.Contains(err.Error(), strings.SplitN(kv, "=", 2)[0]) {
 			t.Errorf("%s: error should name the key, got %v", kv, err)
 		}
+	}
+}
+
+func TestExplicitSidecarAddrWins(t *testing.T) {
+	c, err := LoadFrom([]string{"VS_SHARD_ID=shard-0", "VS_SIDECAR_ADDR=127.0.0.1:6000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.SidecarAddr != "127.0.0.1:6000" {
+		t.Errorf("SidecarAddr = %q", c.SidecarAddr)
 	}
 }
 

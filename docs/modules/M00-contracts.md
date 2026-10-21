@@ -159,6 +159,8 @@ Exceeding it returns `ErrAtCapacity`; the shard must log and fail loudly, never 
 
 ## Contract 3 — config keys
 
+**Contract version v1.1** (ADR-002 changed the `VS_SIDECAR_ADDR` default).
+
 Every key is read via `internal/config` only. No `localhost`, no hardcoded IPs, no hardcoded
 timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` feeds
 `manifest.json.config`.
@@ -176,7 +178,7 @@ timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` fe
 | `VS_PLACEMENT_MODE` | `hash` | M2, M5 | `hash` \| `centroid` |
 | `VS_CENTROIDS_PATH` | `/data/centroids.bin` | M2 | k-means centroids; centroid mode only |
 | `VS_INDEX_BACKEND` | `sidecar` | M1, M4 | `sidecar` \| `cgo` \| `fake` |
-| `VS_SIDECAR_ADDR` | `localhost:50100` | M1 | Per-shard sidecar; co-located by design |
+| `VS_SIDECAR_ADDR` | *(empty)* → `sidecar-{i}-r{j}:50100` | M1 | Per-shard sidecar service, derived from `VS_SHARD_ID`/`VS_REPLICA_ID` when empty (ADR-002) |
 | `VS_INDEX_DIM` | `128` | M1 | Vector dimension |
 | `VS_INDEX_METRIC` | `l2` | M1 | `l2` \| `ip` \| `cosine` |
 | `VS_INDEX_M` | `16` | M1 | HNSW M |

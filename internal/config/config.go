@@ -29,7 +29,7 @@ type Config struct {
 	PlacementMode       string        // VS_PLACEMENT_MODE
 	CentroidsPath       string        // VS_CENTROIDS_PATH
 	IndexBackend        string        // VS_INDEX_BACKEND
-	SidecarAddr         string        // VS_SIDECAR_ADDR
+	SidecarAddr         string        // VS_SIDECAR_ADDR; empty if neither it nor VS_SHARD_ID is set
 	IndexDim            int           // VS_INDEX_DIM
 	IndexMetric         string        // VS_INDEX_METRIC
 	IndexM              int           // VS_INDEX_M
@@ -89,7 +89,7 @@ var keys = []key{
 	{"VS_PLACEMENT_MODE", "hash", setEnum(func(c *Config) *string { return &c.PlacementMode }, "hash", "centroid")},
 	{"VS_CENTROIDS_PATH", "/data/centroids.bin", setString(func(c *Config) *string { return &c.CentroidsPath }, false)},
 	{"VS_INDEX_BACKEND", "sidecar", setEnum(func(c *Config) *string { return &c.IndexBackend }, "sidecar", "cgo", "fake")},
-	{"VS_SIDECAR_ADDR", "localhost:50100", setString(func(c *Config) *string { return &c.SidecarAddr }, false)},
+	{"VS_SIDECAR_ADDR", "", setString(func(c *Config) *string { return &c.SidecarAddr }, true)}, // resolved after load (ADR-002)
 	{"VS_INDEX_DIM", "128", setInt(func(c *Config) *int { return &c.IndexDim }, 1)},
 	{"VS_INDEX_METRIC", "l2", setEnum(func(c *Config) *string { return &c.IndexMetric }, "l2", "ip", "cosine")},
 	{"VS_INDEX_M", "16", setInt(func(c *Config) *int { return &c.IndexM }, 2)},
@@ -137,6 +137,9 @@ var keys = []key{
 	{"VS_LOG_LEVEL", "info", setEnum(func(c *Config) *string { return &c.LogLevel }, "debug", "info", "warn", "error")},
 }
 
+// sidecarPort is part of the frozen service naming (ADR-002), not a tunable.
+const sidecarPort = 50100
+
 var shardIDPattern = regexp.MustCompile(`^shard-[0-9]+$`)
 
 // Load resolves every key from the process environment, falling back to its default.
@@ -176,6 +179,11 @@ func LoadFrom(environ []string) (Config, error) {
 	if len(errs) > 0 {
 		slices.Sort(errs)
 		return Config{}, fmt.Errorf("config: %s", strings.Join(errs, "; "))
+	}
+	// ADR-002: the sidecar is the service sidecar-{i}-r{j}, next to shard-{i}-r{j}.
+	if c.SidecarAddr == "" && c.ShardID != "" {
+		c.SidecarAddr = fmt.Sprintf("sidecar-%s-r%d:%d", strings.TrimPrefix(c.ShardID, "shard-"), c.ReplicaID, sidecarPort)
+		c.resolved["VS_SIDECAR_ADDR"] = c.SidecarAddr
 	}
 	return c, nil
 }

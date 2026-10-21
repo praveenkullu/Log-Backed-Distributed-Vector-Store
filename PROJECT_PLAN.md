@@ -1,7 +1,7 @@
 # Project Plan — Log-Backed Distributed Vector Store (v2)
 
-**Status:** Revised after the LLM council review (`council-report-20260919-0614.html`). Implementation not started.
-**Last updated:** 2026-09-19
+**Status:** Revised after the LLM council review (`council-report-20260919-0614.html`). Implementation started 2026-10-21; **the schedule in §6a overrides §6.**
+**Last updated:** 2026-10-21
 **Supersedes:** v1 of this file, the single-laptop plan.
 **Module breakdown:** see `docs/module-map.md` — this plan says *what* is built; the module briefs in `docs/modules/` say who owns which paths and how each part is built and tested independently (ADR-000).
 
@@ -226,6 +226,27 @@ small and listed in §8.
 **Dataset rule (Executor fix):** use the 1M slice for all development and the week 2–6 figures. Larger slices only in the week 7–8 campaigns.
 
 **Friday integration (both):** Track B's driver runs against Track A's main branch on the active profile. Nothing is merged unless that run is green.
+
+---
+
+## 6a. Re-baselined schedule (2026-10-21, five weeks to submission)
+
+Implementation started on 2026-10-21, not on the date this plan was written, and about five weeks
+remain. The project owner chose this squeeze. It **overrides the §6 week numbers**; the modules and
+exit checks are unchanged. One person and Claude work through both tracks; the "both people"
+reviews and sign-offs are done by Claude, and design decisions go to the owner.
+
+| Wk | Dates | Build | Exit check |
+|---|---|---|---|
+| **1** | Oct 21–27 | M0 ✔ · M1 sidecar · M3 consumer + producer · M4 shard · M6 Profile S · M7 1M slice, runbook, GT | A vector round-trips log → index → query. ADR-001 written |
+| **2** | Oct 28–Nov 3 | M8 baselines · M9 driver · M2 hash + centroid · M5 router + merge, RF = 2 · time one full run | **F1** drawn. Sharded recall within ±1% of single-node |
+| **3** | Nov 4–10 | M10 faults · checkpoint + tail recovery · coverage and `min_coverage` | **F2, F3, F4** drawn. Must-ship complete |
+| **4** | Nov 11–17 | F5 on Profile S only · `reproduce.sh` · `make demo` · paper draft of every section | All figures come from `reproduce.sh` |
+| **5** | Nov 18–24 | Paper final · README · release tag | Submission (≈ Nov 25) |
+
+**Cuts made now:** F6 (partition move) is dropped. F5 runs on Profile S only; Profiles L and C
+are not used unless week 4 has slack. The tail buffer is built only if the week-1 check shows
+it fills. Writing starts in week 2, with the implementation section written as each module lands.
 
 ---
 

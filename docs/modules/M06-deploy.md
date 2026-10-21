@@ -36,8 +36,8 @@ if you restrict yourself to keys both tools honour:
 - **Never rely on `depends_on` ordering.** Services retry their own connections. Swarm does not
   honour `depends_on` at all, so a service that assumes it will work on Profile S and fail on L.
 - **Address services by service name only** — Docker DNS resolves them in both modes. No
-  `localhost`, no IPs. (The one deliberate exception is `VS_SIDECAR_ADDR`, which is localhost
-  *because* the sidecar is co-located in the same task.)
+  `localhost`, no IPs. `sidecar-{i}-r{j}` is a separate service placed on the same node as `shard-{i}-r{j}` with the
+  same placement constraint (ADR-002); the shard finds it by name.
 - **Node placement via `deploy.placement.constraints` on node labels** (`node.labels.role`), so
   Profile S ignores them and L/C honour them.
 

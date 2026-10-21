@@ -17,7 +17,7 @@ Key documents:
 - `docs/modules/M00-contracts.md`: the frozen cross-module interfaces (gRPC services, the `index.Index` Go interface, `VS_*` config keys, service names and the log record format).
 - `docs/results-schema.md`: the frozen `results/<run-id>/` format (manifest.json plus JSONL files) that the driver/baselines write and the plots read.
 - `docs/predictions.md`: pre-registered hypotheses for figures F1–F6. Its outcome table is append-only.
-- `PROJECT_PLAN.md`: the schedule, experiments (F1–F6), deployment profiles and risks. `PROJECT_CONTEXT.md`: background, prior art and **rejected alternatives (§12): do not re-propose them.**
+- `PROJECT_PLAN.md`: the schedule (**§6a, the five-week re-baseline from 2026-10-21, overrides §6; F6 is cut**), experiments (F1–F6), deployment profiles and risks. `PROJECT_CONTEXT.md`: background, prior art and **rejected alternatives (§12): do not re-propose them.**
 
 ## Commands
 
