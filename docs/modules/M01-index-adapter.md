@@ -86,7 +86,7 @@ startup. Returning `ErrAtCapacity` mid-campaign after six hours is the expensive
 - [ ] Replace-an-existing-id path verified (insert, delete, re-insert same id, search finds the new
       vector and not the old).
 - [ ] `ErrAtCapacity` returned, logged, and not swallowed when `max_elements` is hit.
-- [ ] `docs/adr/001-ann-binding.md` committed with benchmark numbers and the decision.
+- [x] `docs/adr/001-ann-binding.md` committed with benchmark numbers and the decision.
 - [ ] Default build (`go build ./...`, no cgo tag) succeeds whatever the spike's state.
 
 ## Out of scope
