@@ -18,6 +18,7 @@ PY_OUT      := $(PROTO_DIR)/gen/python
 VENV                   := .venv
 PYTHON                 := $(VENV)/bin/python
 VENV_STAMP             := $(VENV)/.installed
+SIDECAR_STAMP          := $(VENV)/.sidecar-installed
 PROTOC_GEN_GO_VERSION  := v1.36.10
 PROTOC_GEN_GRPC_VERSION := v1.6.0
 GOBIN                  := $(shell go env GOPATH)/bin
@@ -68,7 +69,7 @@ build: ## go build + go vet
 	go vet ./...
 
 .PHONY: test
-test: ## Unit tests with the race detector (fakes only, no cluster)
+test: $(SIDECAR_STAMP) ## Unit tests with the race detector (fakes, plus a local sidecar process)
 	go test -race ./...
 
 .PHONY: test-py-stubs
@@ -101,10 +102,24 @@ preflight: ## Node checks before lan/cloud campaigns (scripts/preflight.sh, M6)
 	@test -x scripts/preflight.sh || { echo "scripts/preflight.sh missing: M6 has not landed yet"; exit 1; }
 	scripts/preflight.sh
 
+$(SIDECAR_STAMP): sidecar/requirements.txt $(VENV_STAMP)
+	$(VENV)/bin/pip install -q -r sidecar/requirements.txt pytest
+	@touch $@
+
+.PHONY: sidecar-deps
+sidecar-deps: $(SIDECAR_STAMP) ## Install hnswlib etc. into .venv (needs a C++ compiler)
+
 .PHONY: sidecar-up
-sidecar-up: ## Run the Python hnswlib sidecar alone (sidecar/, M1)
-	@test -f sidecar/server.py || { echo "sidecar/server.py missing: M1 has not landed yet"; exit 1; }
-	PYTHONPATH=$(PY_OUT) $(PYTHON) sidecar/server.py
+sidecar-up: $(SIDECAR_STAMP) ## Run the Python hnswlib sidecar alone on port 50100 (M1)
+	$(PYTHON) sidecar/server.py
+
+.PHONY: sidecar-test
+sidecar-test: $(SIDECAR_STAMP) ## Python unit tests for the sidecar
+	$(PYTHON) -m pytest -q sidecar/tests
+
+.PHONY: sidecar-image
+sidecar-image: ## Build the sidecar container image
+	docker build -f sidecar/Dockerfile -t vectorstore/sidecar:dev .
 
 .PHONY: demo
 demo: ## Ingest, kill a shard, show coverage, recover (scripts/demo.sh, M12)
@@ -116,4 +131,4 @@ demo: ## Ingest, kill a shard, show coverage, recover (scripts/demo.sh, M12)
 # Must be green before any PR. The Profile S integration step joins here once M6 provides
 # deploy/compose.yaml.
 .PHONY: check
-check: proto-check build test test-py-stubs ## Everything a PR must pass
+check: proto-check build test test-py-stubs sidecar-test ## Everything a PR must pass

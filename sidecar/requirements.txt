@@ -1,0 +1,4 @@
+hnswlib==0.8.0
+numpy==2.5.4
+grpcio==1.76.0
+protobuf==6.33.6

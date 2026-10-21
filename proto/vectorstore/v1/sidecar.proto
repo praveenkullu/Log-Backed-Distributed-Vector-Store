@@ -1,0 +1,94 @@
+// Owned by M1 (the one proto file M0 does not own). Internal to the index adapter: only
+// internal/index/sidecar (Go client) and sidecar/ (Python server) use it.
+syntax = "proto3";
+
+package vectorstore.v1;
+
+option go_package = "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1";
+
+// IndexSidecar wraps hnswlib. Configure resets the sidecar to an empty index and returns a fresh
+// instance_id; every other request carries it. A request whose instance_id does not match (the
+// sidecar restarted and lost its in-memory index, or another client reconfigured it) fails with
+// FAILED_PRECONDITION, so a shard never applies writes to an index that silently lost state.
+//
+// Errors: unknown id on MarkDelete -> NOT_FOUND. Capacity exhausted -> RESOURCE_EXHAUSTED.
+service IndexSidecar {
+  rpc Configure(ConfigureRequest) returns (ConfigureResponse);
+  rpc AddBatch(SidecarAddBatchRequest) returns (SidecarAddBatchResponse);
+  rpc MarkDelete(SidecarMarkDeleteRequest) returns (SidecarMarkDeleteResponse);
+  rpc Search(SidecarSearchRequest) returns (SidecarSearchResponse);
+  rpc Stats(SidecarStatsRequest) returns (SidecarStatsResponse);
+  rpc Snapshot(SidecarSnapshotRequest) returns (SidecarSnapshotResponse);
+  rpc Load(SidecarLoadRequest) returns (SidecarLoadResponse);
+}
+
+message ConfigureRequest {
+  uint32 dim = 1;
+  string metric = 2;            // "l2" | "ip" | "cosine"
+  uint32 m = 3;
+  uint32 ef_construction = 4;
+  uint64 max_elements = 5;      // total slots across all namespaces, tombstones included
+}
+
+message ConfigureResponse {
+  string instance_id = 1;
+}
+
+// Vectors travel as packed little-endian float32, row-major, len(ids) * dim values: decoding
+// repeated float in Python costs more than the search itself.
+message SidecarAddBatchRequest {
+  string instance_id = 1;
+  string namespace = 2;
+  repeated uint64 ids = 3;
+  bytes vectors = 4;
+}
+
+message SidecarAddBatchResponse {}
+
+message SidecarMarkDeleteRequest {
+  string instance_id = 1;
+  string namespace = 2;
+  uint64 id = 3;
+}
+
+message SidecarMarkDeleteResponse {}
+
+message SidecarSearchRequest {
+  string instance_id = 1;
+  string namespace = 2;
+  bytes query = 3;              // one packed float32 vector
+  uint32 k = 4;
+  uint32 ef_search = 5;
+}
+
+// Nearest first.
+message SidecarSearchResponse {
+  repeated uint64 ids = 1;
+  repeated float distances = 2;
+}
+
+message SidecarStatsRequest {
+  string instance_id = 1;
+}
+
+message SidecarStatsResponse {
+  uint64 live = 1;
+  uint64 tombstoned = 2;
+  uint64 capacity = 3;
+  uint32 dim = 4;
+}
+
+// dir must be visible to the sidecar at the same path as to the shard (a shared volume).
+message SidecarSnapshotRequest {
+  string instance_id = 1;
+  string dir = 2;
+}
+
+message SidecarSnapshotResponse {}
+
+message SidecarLoadRequest {
+  string instance_id = 1;
+  string dir = 2;
+}
+
+message SidecarLoadResponse {}
