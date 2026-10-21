@@ -250,3 +250,19 @@ func TestProtoRoundTrip(t *testing.T) {
 		t.Fatal("centroids reordered")
 	}
 }
+
+func TestNearestStartsWithPartition(t *testing.T) {
+	c, _ := NewCentroid(randVecs(10, 64, 8), "l2")
+	for _, v := range randVecs(11, 200, 8) {
+		near := c.Nearest(v, 5)
+		if len(near) != 5 || near[0] != c.Partition("", 0, v) {
+			t.Fatalf("Nearest %v does not start with Partition %d", near, c.Partition("", 0, v))
+		}
+		if d0, d4 := sqdist(v, c.centroids[near[0]]), sqdist(v, c.centroids[near[4]]); d0 > d4 {
+			t.Fatal("Nearest is not sorted")
+		}
+	}
+	if len(c.Nearest(randVecs(12, 1, 8)[0], 100)) != 64 {
+		t.Fatal("n larger than P must return all partitions")
+	}
+}

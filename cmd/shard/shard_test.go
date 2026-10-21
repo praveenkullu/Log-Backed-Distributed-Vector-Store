@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -149,6 +150,15 @@ func TestMinOffset(t *testing.T) {
 	_, err := h.search(t, &pb.ShardSearchRequest{Query: []float32{0, 0, 0, 0}, MinOffset: 2})
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("min_offset 2 is not met: want UNAVAILABLE, got %v", err)
+	}
+	var reason string
+	for _, d := range status.Convert(err).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			reason = info.Reason + "/" + info.Metadata["applied_offset"]
+		}
+	}
+	if reason != "STALE_REPLICA/1" {
+		t.Fatalf("stale error must carry ErrorInfo STALE_REPLICA with applied_offset 1, got %q", reason)
 	}
 }
 

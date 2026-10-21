@@ -45,6 +45,7 @@ type Config struct {
 	RouterAddr          string        // VS_ROUTER_ADDR
 	RouterFanoutTimeout time.Duration // VS_ROUTER_FANOUT_TIMEOUT_MS
 	RouterMinCoverage   float64       // VS_ROUTER_MIN_COVERAGE
+	RouterProbe         int           // VS_ROUTER_PROBE (ADR-004)
 	ReplicaSelect       string        // VS_REPLICA_SELECT
 	MetricsAddr         string        // VS_METRICS_ADDR
 	LogLevel            string        // VS_LOG_LEVEL
@@ -132,6 +133,7 @@ var keys = []key{
 		c.RouterMinCoverage = f
 		return nil
 	}},
+	{"VS_ROUTER_PROBE", "8", setInt(func(c *Config) *int { return &c.RouterProbe }, 1)},
 	{"VS_REPLICA_SELECT", "offset_then_latency", setEnum(func(c *Config) *string { return &c.ReplicaSelect }, "offset_then_latency", "latency", "round_robin")},
 	{"VS_METRICS_ADDR", ":9100", setString(func(c *Config) *string { return &c.MetricsAddr }, false)},
 	{"VS_LOG_LEVEL", "info", setEnum(func(c *Config) *string { return &c.LogLevel }, "debug", "info", "warn", "error")},
@@ -179,6 +181,9 @@ func LoadFrom(environ []string) (Config, error) {
 	if len(errs) > 0 {
 		slices.Sort(errs)
 		return Config{}, fmt.Errorf("config: %s", strings.Join(errs, "; "))
+	}
+	if c.RouterProbe > c.Partitions {
+		return Config{}, fmt.Errorf("config: VS_ROUTER_PROBE (%d) exceeds VS_PARTITIONS (%d)", c.RouterProbe, c.Partitions)
 	}
 	// ADR-002: the sidecar is the service sidecar-{i}-r{j}, next to shard-{i}-r{j}.
 	if c.SidecarAddr == "" && c.ShardID != "" {

@@ -4,9 +4,11 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"strconv"
 	"time"
 
 	"golang.org/x/sync/errgroup"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -45,8 +47,7 @@ func (s *server) Search(ctx context.Context, req *pb.ShardSearchRequest) (*pb.Sh
 	}
 	applied := uint64(s.cons.MinApplied())
 	if req.MinOffset > 0 && applied < req.MinOffset {
-		return nil, status.Errorf(codes.Unavailable,
-			"%s has applied offset %d, request needs %d", s.replica, applied, req.MinOffset)
+		return nil, staleError(s.replica, applied, req.MinOffset)
 	}
 	ef := int(req.EfSearch)
 	if ef == 0 {
@@ -97,4 +98,18 @@ func mergeTopK(lists [][]*pb.Neighbor, k int) []*pb.Neighbor {
 		all = all[:k]
 	}
 	return all
+}
+
+// staleError is UNAVAILABLE with an ErrorInfo the router recognises (ADR-004), so a stale
+// replica is not mistaken for a dead one.
+func staleError(replica string, applied, want uint64) error {
+	st := status.Newf(codes.Unavailable, "%s has applied offset %d, request needs %d", replica, applied, want)
+	st, err := st.WithDetails(&errdetails.ErrorInfo{
+		Reason: "STALE_REPLICA", Domain: "vectorstore.v1",
+		Metadata: map[string]string{"applied_offset": strconv.FormatUint(applied, 10)},
+	})
+	if err != nil {
+		return status.Errorf(codes.Unavailable, "%s has applied offset %d, request needs %d", replica, applied, want)
+	}
+	return st.Err()
 }

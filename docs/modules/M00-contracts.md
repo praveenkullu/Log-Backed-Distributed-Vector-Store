@@ -118,6 +118,10 @@ message MovePartitionRequest { uint32 partition = 1; string to_shard = 2; }
 A record at offset `o` is searchable once `offset_by_partition[p] > o`, so a driver waiting for its
 own write sends `min_offset = o + 1`.
 
+**Stale replica (ADR-004).** `Shard.Search` refusing a request for `min_offset` returns
+`UNAVAILABLE` with a `google.rpc.ErrorInfo` detail: `reason "STALE_REPLICA"`, `domain
+"vectorstore.v1"`, metadata `applied_offset`.
+
 **Error semantics (frozen).** `min_coverage` not met → `FAILED_PRECONDITION` with the achieved
 coverage in the status detail. `min_offset` not met by any replica → `UNAVAILABLE`. Unknown
 namespace → empty result with `coverage = 1.0`, never an error.
@@ -166,7 +170,7 @@ Exceeding it returns `ErrAtCapacity`; the shard must log and fail loudly, never 
 
 ## Contract 3 — config keys
 
-**Contract version v1.2** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets).
+**Contract version v1.3** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets; ADR-004 added `VS_ROUTER_PROBE`).
 
 Every key is read via `internal/config` only. No `localhost`, no hardcoded IPs, no hardcoded
 timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` feeds
@@ -201,6 +205,7 @@ timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` fe
 | `VS_ROUTER_ADDR` | `router:50052` | M9 | Driver target |
 | `VS_ROUTER_FANOUT_TIMEOUT_MS` | `500` | M5 | Per-shard deadline |
 | `VS_ROUTER_MIN_COVERAGE` | `0.0` | M5 | Server-side floor; a request may raise it |
+| `VS_ROUTER_PROBE` | `8` | M5 | Centroid mode: nearest partitions queried per search (ADR-004) |
 | `VS_REPLICA_SELECT` | `offset_then_latency` | M5 | `offset_then_latency` \| `latency` \| `round_robin` |
 | `VS_METRICS_ADDR` | `:9100` | all | Prometheus scrape address |
 | `VS_LOG_LEVEL` | `info` | all | |

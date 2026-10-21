@@ -1,11 +1,13 @@
 package placement
 
 import (
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"io"
 	"math"
 	"os"
+	"slices"
 )
 
 // Centroid places a vector in the partition of its nearest centroid, under the same metric as
@@ -46,26 +48,48 @@ func NewCentroid(centroids [][]float32, metric string) (*Centroid, error) {
 // Partition returns the nearest centroid's index; ties go to the lower index.
 func (c *Centroid) Partition(_ string, _ uint64, vec []float32) uint32 {
 	best, bestScore := 0, math.Inf(1)
-	for i, cen := range c.centroids {
-		var s float64 // lower is nearer
-		switch c.metric {
-		case "l2":
-			for j := range cen {
-				d := float64(vec[j] - cen[j])
-				s += d * d
-			}
-		case "ip":
-			s = -dot(vec, cen)
-		case "cosine":
-			if c.norms[i] > 0 {
-				s = -dot(vec, cen) / c.norms[i] // |vec| is the same for every centroid
-			}
-		}
-		if s < bestScore {
+	for i := range c.centroids {
+		if s := c.score(i, vec); s < bestScore {
 			best, bestScore = i, s
 		}
 	}
 	return uint32(best)
+}
+
+// Nearest returns the n partitions whose centroids are nearest vec, nearest first (ties to the
+// lower index). The router uses it to pick which partitions a query probes.
+func (c *Centroid) Nearest(vec []float32, n int) []uint32 {
+	idx := make([]int, len(c.centroids))
+	scores := make([]float64, len(c.centroids))
+	for i := range idx {
+		idx[i], scores[i] = i, c.score(i, vec)
+	}
+	slices.SortStableFunc(idx, func(a, b int) int { return cmp.Compare(scores[a], scores[b]) })
+	out := make([]uint32, min(n, len(idx)))
+	for i := range out {
+		out[i] = uint32(idx[i])
+	}
+	return out
+}
+
+// score is lower for nearer centroids.
+func (c *Centroid) score(i int, vec []float32) float64 {
+	cen := c.centroids[i]
+	switch c.metric {
+	case "ip":
+		return -dot(vec, cen)
+	case "cosine":
+		if c.norms[i] == 0 {
+			return 0
+		}
+		return -dot(vec, cen) / c.norms[i] // |vec| is the same for every centroid
+	}
+	var s float64
+	for j := range cen {
+		d := float64(vec[j] - cen[j])
+		s += d * d
+	}
+	return s
 }
 
 func (c *Centroid) Mode() string           { return ModeCentroid }

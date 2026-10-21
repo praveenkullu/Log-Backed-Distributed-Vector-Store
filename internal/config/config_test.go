@@ -31,8 +31,8 @@ func TestDumpHasEveryKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := c.Dump()
-	if len(d) != len(Keys()) || len(d) != 30 {
-		t.Fatalf("Dump has %d keys, contract has %d (want 30)", len(d), len(Keys()))
+	if len(d) != len(Keys()) || len(d) != 31 {
+		t.Fatalf("Dump has %d keys, contract has %d (want 31)", len(d), len(Keys()))
 	}
 	for _, k := range Keys() {
 		if _, ok := d[k]; !ok {
@@ -92,6 +92,7 @@ func TestRejects(t *testing.T) {
 		"VS_LOG_BROKERS=,",
 		"VS_TAIL_BUFFER_ENABLED=yes please",
 		"VS_PARTITION=64", // typo of a real key
+		"VS_ROUTER_PROBE=65",
 	} {
 		if _, err := LoadFrom([]string{kv}); err == nil {
 			t.Errorf("%s: want error, got nil", kv)
