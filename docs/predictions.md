@@ -1,7 +1,7 @@
 # Pre-registration — predicted results, written before any code exists
 
 **Committed:** before the first line of implementation (PROJECT_PLAN §2.2, §14 step 1).
-**Signed off by:** Track A ______ · Track B ______ · date ______
+**Signed off by:** Claude (Opus 5.5), signing for Track A and Track B at the project owner's request · date 2026-10-21
 
 **This file is append-only.** Predictions are never edited after commit. When a result contradicts
 its prediction, the contradiction is the paper's finding — record it in the "Outcome" section at the
