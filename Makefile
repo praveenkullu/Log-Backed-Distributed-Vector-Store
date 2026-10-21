@@ -117,6 +117,11 @@ sidecar-up: $(SIDECAR_STAMP) ## Run the Python hnswlib sidecar alone on port 501
 sidecar-test: $(SIDECAR_STAMP) ## Python unit tests for the sidecar
 	$(PYTHON) -m pytest -q sidecar/tests
 
+.PHONY: eval-test
+eval-test: $(SIDECAR_STAMP) ## Python tests for the evaluation harness (eval/)
+	$(VENV)/bin/pip install -q -r eval/requirements.txt
+	$(PYTHON) -m pytest -q eval/tests
+
 .PHONY: sidecar-image
 sidecar-image: ## Build the sidecar container image
 	docker build -f sidecar/Dockerfile -t vectorstore/sidecar:dev .
@@ -131,4 +136,4 @@ demo: ## Ingest, kill a shard, show coverage, recover (scripts/demo.sh, M12)
 # Must be green before any PR. The Profile S integration step joins here once M6 provides
 # deploy/compose.yaml.
 .PHONY: check
-check: proto-check build test test-py-stubs sidecar-test ## Everything a PR must pass
+check: proto-check build test test-py-stubs sidecar-test eval-test ## Everything a PR must pass
