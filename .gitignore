@@ -1,0 +1,8 @@
+# Generated protobuf stubs are committed so modules build without protoc; local tooling is not.
+.venv/
+__pycache__/
+*.pyc
+/bin/
+/data/
+# results/ is generated output, but it is committed per run, so it is not ignored here.
+.DS_Store

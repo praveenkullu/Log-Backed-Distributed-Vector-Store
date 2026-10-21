@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Council Verdict — Project Plan</title>
+<style>
+  :root{--ink:#1d2330;--mute:#5b6475;--line:#e3e6ec;--bg:#ffffff;--soft:#f6f7f9;
+    --ex:#2f6fed;--ou:#8a5cd6;--co:#d9493b;--xp:#1f9d6b;--fp:#c98a12;--yes:#1f9d6b;--part:#c98a12;--no:#d9493b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:880px;margin:0 auto;padding:40px 20px 60px}
+  .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  h1{font-size:26px;margin:6px 0 10px;line-height:1.25}
+  h2{font-size:18px;margin:28px 0 8px}
+  h3{font-size:15px;margin:18px 0 6px}
+  .q{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;color:var(--mute)}
+  .verdict{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:10px;padding:6px 22px 18px;margin-top:22px}
+  .first{background:#fff8e6;border:1px solid #f0d38a;border-radius:10px;padding:14px 16px;margin-top:14px}
+  .first b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8a6200;margin-bottom:4px}
+  ul,ol{padding-left:22px;margin:6px 0}
+  li{margin:4px 0}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  .tbl{overflow-x:auto}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff}
+  .yes{background:var(--yes)} .partial{background:var(--part)}
+  .spectrum{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+  .spectrum div{flex:1 1 150px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+  .spectrum .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  details{border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#fff}
+  summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";display:inline-block;margin-right:8px;color:var(--mute);transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details .body{padding:0 18px 14px;border-top:1px solid var(--line)}
+  .ex{border-left:4px solid var(--ex)} .ou{border-left:4px solid var(--ou)} .co{border-left:4px solid var(--co)}
+  .xp{border-left:4px solid var(--xp)} .fp{border-left:4px solid var(--fp)}
+  footer{margin-top:40px;color:var(--mute);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="eyebrow">LLM Council · 19 Sep 2026</div>
+<h1>Commit to the 9-week structure, not the current must-ship scope</h1>
+<div class="q"><strong>Question.</strong> Should the team commit to <code>PROJECT_PLAN.md</code>, a 9-week plan for a log-backed distributed vector store (2 people, one laptop, graded paper), and what should change before execution starts?</div>
+
+<div class="verdict">
+  <h2>Chairman's verdict</h2>
+  <p>Four of the five advisors each found the same problem on their own: under the must-ship scope, the plan's headline results can be predicted before running anything. With hash placement, recall against the fraction of shards reachable is a straight line (recall ≈ f). Contribution (a), placement and rebalancing, only exists in the stretch goals, even though "shard rebalancing" is a required keyword. The schedule can be carried out. The content of the figures is what needs fixing.</p>
+
+  <h3>Where the council agrees</h3>
+  <ul>
+    <li>Under the must-ship scope the contributions are thin: F4 is arithmetic under hash placement, and inclusion freshness holds by construction.</li>
+    <li>Contribution (a) doesn't ship: placement is plain hashing, rebalancing is a stretch goal, and "split" appears nowhere in the plan.</li>
+    <li>F5 scaling on one laptop measures core contention, not distribution. Shrink it and label it honestly.</li>
+    <li>Track B is overloaded. Build the baseline earlier and/or move it to Track A.</li>
+  </ul>
+
+  <h3>Where the council clashes</h3>
+  <ul>
+    <li><strong>Commit as-is or re-scope first.</strong> The Executor says commit and fix the calendar; the other four say the calendar is fine but the figures are empty. Both are right, so fix the content first, then the calendar.</li>
+    <li><strong>What to promote to must-ship.</strong> First Principles and the Contrarian want semantic placement promoted and rebalancing left as stretch. The Expansionist wants both, plus consistency levels, a re-embedding demo and a Qdrant comparison. <em>Verdict:</em> promote semantic placement. Keep a minimal single-partition move as the only stretch goal. The Expansionist's other extras are scope creep for two people.</li>
+    <li><strong>Freshness.</strong> Inclusion freshness holds by definition, and the tail buffer may never fill. Both points lead to the same fix: make retrievability freshness the headline.</li>
+  </ul>
+
+  <h3>Blind spots caught in peer review</h3>
+  <ul>
+    <li><strong>Figure numbering is inconsistent</strong> (verified). The week table's Figures 2, 3 and 4 don't match F2–F5 in §5, and the freshness figure has no week milestone.</li>
+    <li><strong>No evaluation runtime budget.</strong> 1,280 steps × 2 search passes × 10k queries at about 1k QPS comes to roughly 7 hours per run. Three runs for every configuration doesn't fit.</li>
+    <li><strong>The F1 baseline is a straw man.</strong> Add a single-node hnswlib baseline so it's clear what the distributed layer actually adds.</li>
+    <li><strong>The plan doesn't match the stated priorities.</strong> Portfolio comes first, but the plan is weighted toward the paper. Other gaps:
+      <ul>
+        <li>No time is budgeted for writing.</li>
+        <li>One laptop is shared by two developers.</li>
+        <li>Nothing covers the capacity check failing on day 1.</li>
+        <li>Nothing covers a teammate becoming unavailable.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>Recommended plan edits</h3>
+  <ol>
+    <li>Rewrite the contributions:
+      <ul>
+        <li>(a) Placement policy: hash vs. centroid, trading fan-out against availability risk.</li>
+        <li>(b) Retrievability freshness under streaming updates.</li>
+        <li>(c) Recovery (checkpoint+tail vs. full replay) and what degraded coverage means.</li>
+      </ul>
+    </li>
+    <li>Make <strong>centroid placement must-ship in week 4</strong>: map the 64 runbook clusters to the 64 partitions. F4 then compares hash vs. centroid.</li>
+    <li>Replace "split and migrate" with <strong>one stretch goal: a single-partition move while serving (F6)</strong>. If it doesn't ship, drop the "shard rebalancing" claim honestly.</li>
+    <li>Pre-register the predicted shape of every figure on day 1. A figure you can predict is a demo, not a finding.</li>
+    <li>Add a single-node hnswlib baseline to F1.</li>
+    <li>In week 2, prove that the tail buffer actually fills. If it doesn't, reframe F2 around end-to-end log lag.</li>
+    <li>Time one full runbook run in week 2. Add evaluation runtime to the risk table, and shrink the runbook to fit.</li>
+    <li>Measure the laptop on day 1. Write down the fallback order: slice size, then shard count, then replication factor.</li>
+    <li>Executor's schedule fixes:
+      <ul>
+        <li>Cap the cgo spike at 1 person-day.</li>
+        <li>Move replication to week 3.</li>
+        <li>Build the Python baseline and the sawtooth figure in week 2.</li>
+        <li>Use the 1M slice until week 6.</li>
+        <li>Size <code>max_elements</code> to leave room for deletes.</li>
+      </ul>
+    </li>
+    <li>Number figures the same way everywhere. Paste the six keywords and the cited context constraints into the plan.</li>
+    <li>Reframe F5 as fan-out cost at a fixed number of cores. State "one host, N simulated nodes, pinned cores" in the abstract.</li>
+    <li>Budget writing time. Schedule who uses the laptop when.</li>
+  </ol>
+
+  <div class="first"><b>The one thing to do first</b>Before any code, spend one hour writing down the predicted curve for each figure, F1–F6. Then rewrite the contributions section around the curves you <em>couldn't</em> predict.</div>
+</div>
+
+<h2>Advisor positions</h2>
+<div class="spectrum">
+  <div><div class="lbl">Execute as written</div><span class="dot" style="background:var(--ex)"></span>Executor</div>
+  <div><div class="lbl">Fix the document</div><span class="dot" style="background:var(--ou)"></span>Outsider</div>
+  <div><div class="lbl">Fix what the figures test</div><span class="dot" style="background:var(--co)"></span>Contrarian<br><span class="dot" style="background:var(--fp)"></span>First Principles</div>
+  <div><div class="lbl">Expand scope</div><span class="dot" style="background:var(--xp)"></span>Expansionist</div>
+</div>
+<div class="tbl"><table>
+  <tr><th>Advisor</th><th>Stance</th><th>Core claim</th><th>Matches verdict</th></tr>
+  <tr><td><span class="dot" style="background:var(--co)"></span>Contrarian</td><td>Results predictable; fix the evaluation</td><td>F4 ≈ y=x. F1 is rigged by construction. The buffer may be empty. Runtime of about 7 hours per run.</td><td><span class="pill yes">yes</span></td></tr>
+  <tr><td><span class="dot" style="background:var(--fp)"></span>First Principles</td><td>Promote semantic placement; pre-register</td><td>Much of the machinery only confirms predictions; it tests nothing.</td><td><span class="pill yes">yes</span></td></tr>
+  <tr><td><span class="dot" style="background:var(--xp)"></span>Expansionist</td><td>Promote placement; add extras</td><td>Placement, rebalancing and consistency levels are all cheap wins.</td><td><span class="pill partial">partial</span></td></tr>
+  <tr><td><span class="dot" style="background:var(--ex)"></span>Executor</td><td>Commit; fix the schedule</td><td>Cut the spike, move replication earlier, measure the laptop on day 1.</td><td><span class="pill partial">partial</span></td></tr>
+  <tr><td><span class="dot" style="background:var(--ou)"></span>Outsider</td><td>Fix document consistency</td><td>Contribution (a) contradicts the scope. Figure numbers are mismatched. Undefined jargon.</td><td><span class="pill partial">partial</span></td></tr>
+</table></div>
+
+<h2>Advisor responses</h2>
+
+<details class="co"><summary>The Contrarian</summary><div class="body">
+<p><strong>Fatal flaw:</strong> under must-ship scope, each of the three contributions is predictable, missing, or already known.</p>
+<ol>
+<li><strong>F4, the "novel curve", is y = x.</strong> Under hash placement, true neighbours are spread uniformly across shards, so recall@k ≈ the fraction of shards reachable. It only gets interesting under semantic placement, which is a stretch goal.</li>
+<li><strong>Contribution (a) doesn't ship.</strong> "Shard rebalancing" is a required keyword, yet splitting isn't in the plan at all. Make centroid placement must-ship: it's about a day of producer-side work.</li>
+<li><strong>F2 may measure an empty buffer.</strong> hnswlib inserts take less than a millisecond. The real lag is producer → Redpanda → consumer, and the buffer doesn't bound that. Prove in week 2 that the buffer fills.</li>
+<li><strong>F1 is rigged by construction.</strong> The flat line comes from hnswlib's incremental inserts, not from the distributed design. Add a single-node hnswlib baseline.</li>
+<li><strong>F5 on one laptop will probably come out negative</strong>: 16 index processes plus Redpanda share the same cores. Reframe it as fan-out cost at a fixed number of cores.</li>
+<li><strong>Evaluation runtime isn't budgeted.</strong> It's about 7 hours per run, and the plan wants 3 runs per point across many configurations. Time one run in week 2.</li>
+<li><strong>Track B is overloaded.</strong> Move the baseline to Track A.</li>
+</ol></div></details>
+
+<details class="fp"><summary>The First Principles Thinker</summary><div class="body">
+<p>The wrong question is "is this the right 9-week schedule?". The real question is whether the must-ship scope produces any result you couldn't draw on a whiteboard before starting. Mostly it doesn't:</p>
+<ul>
+<li>Hash placement is textbook Dynamo.</li>
+<li>F4 under hash placement is about 1 − f.</li>
+<li>Full-replay recovery is roughly size divided by insert throughput.</li>
+<li>Inclusion freshness holds by construction. Only retrievability freshness is a genuinely open measurement.</li>
+</ul>
+<p><strong>Change:</strong></p>
+<ol>
+<li>Pre-register expected figure shapes on day 1.</li>
+<li>Make semantic placement must-ship in week 4, using k-means centroids mapped to partitions.</li>
+<li>Keep rebalancing as a stretch goal.</li>
+<li>Make retrievability freshness the headline.</li>
+<li>Shrink F5 and label it honestly.</li>
+</ol>
+<p>The schedule is fine. What each figure is supposed to show isn't.</p>
+</div></details>
+
+<details class="xp"><summary>The Expansionist</summary><div class="body">
+<p>The plan undersells itself.</p>
+<ol>
+<li><strong>Semantic placement is the headline result.</strong> The runbook's 64 clusters line up with the 64 partitions, so placement is a lookup table.</li>
+<li><strong>Rebalancing is already mostly built.</strong> A move is a version bump in the placement map plus a replay. Commit to a minimal F6.</li>
+<li><strong>Offset tokens give you a consistency spectrum</strong> (eventual, bounded, read-your-writes, strong), with the cost of each in one table.</li>
+</ol>
+<p><strong>Also worth doing:</strong></p>
+<ul>
+<li>A README demo of re-embedding migration by replaying the log into a shadow index.</li>
+<li>Make the fault harness system-agnostic and point it once at Qdrant.</li>
+<li>Reserve week 7 for placement and F6.</li>
+</ul>
+</div></details>
+
+<details class="ex"><summary>The Executor</summary><div class="body">
+<p><strong>Commit to it.</strong> The plan's shape is executable. Fix these before Monday:</p>
+<ol>
+<li>The spike is too expensive. Start with the sidecar, give cgo 1 person-day, and kill it by Tuesday if it isn't working.</li>
+<li>Move replication to week 3. It's just another container.</li>
+<li>Build the baseline and the Fig 1 sawtooth in week 2, in pure Python.</li>
+<li>Use the 1M slice only until week 6.</li>
+<li>Measure the laptop on day 1.</li>
+<li>Size <code>max_elements</code> from the runbook's peak number of live vectors.</li>
+<li>Keep only one stretch goal.</li>
+</ol>
+<p><strong>Monday:</strong></p>
+<ul>
+<li>git init</li>
+<li>Check the laptop specs.</li>
+<li>Bring up Redpanda.</li>
+<li><code>pip install hnswlib</code> and load 1M SIFT vectors.</li>
+<li>Start the cgo shim, with Tuesday as the deadline.</li>
+</ul>
+</div></details>
+
+<details class="ou"><summary>The Outsider</summary><div class="body">
+<p><strong>The plan contradicts itself.</strong> Contribution (a) promises placement and rebalancing, but the scope cuts both. Either rewrite the contributions or make them must-ship.</p>
+<ul>
+<li>It depends on PROJECT_CONTEXT.md for §-references and the "six keywords". Paste them into the plan.</li>
+<li>The figure numbers disagree between the week table and §5.</li>
+<li>HNSW, sawtooth, runbook, virtual partitions and retrievability freshness are never explained, so a hiring manager will be lost.</li>
+<li>Put "one laptop" in the abstract, not in Limitations.</li>
+<li>"Novel curve" isn't supported.</li>
+</ul>
+</div></details>
+
+<details><summary>Peer review highlights</summary><div class="body">
+<ul>
+<li><strong>Strongest response:</strong> the Contrarian got 3 votes and First Principles got 2. Reviewers credited the Contrarian's checkable arithmetic (F4 ≈ f, the runtime of about 7 hours per run) and a concrete fix for every point.</li>
+<li><strong>Biggest blind spot:</strong> the Executor got 4 votes. It takes the contributions at face value and optimises the calendar around figures that come out predictable. The Outsider got 1 vote, for sticking to document hygiene over substance.</li>
+<li><strong>What everyone missed:</strong>
+  <ul>
+  <li>The plan is weighted toward the paper, but the stated priority is portfolio first.</li>
+  <li>No time is budgeted for writing, and nobody decided who writes while the other person codes.</li>
+  <li>One laptop is shared by two developers, which caps how much the two tracks can run in parallel.</li>
+  <li>There's no fallback configuration if the capacity check fails.</li>
+  <li>Nothing covers a teammate becoming unavailable.</li>
+  <li>The grading rubric may require each person's contribution to be identifiable.</li>
+  </ul>
+</li>
+<li>Two reviewers independently confirmed the figure-numbering inconsistency against <code>PROJECT_PLAN.md</code>.</li>
+</ul></div></details>
+
+<footer>Council run 2026-09-19 06:14 · Question: <code>PROJECT_PLAN.md</code> (Log-Backed Distributed Vector Store, MCS7033) · 5 advisors → 5 anonymized peer reviews → chairman synthesis · Full transcript: <code>council-transcript-20260919-0614.md</code></footer>
+</div>
+</body>
+</html>
