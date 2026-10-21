@@ -1,0 +1,50 @@
+// Contract 1 and Contract 5 of docs/modules/M00-contracts.md. Frozen: any change needs an ADR
+// in docs/adr/ and a version bump (ADR-000 rule 4).
+syntax = "proto3";
+
+package vectorstore.v1;
+
+option go_package = "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1";
+
+// namespace is carried on every write and query (per-namespace isolation).
+message Vector {
+  string namespace = 1;
+  uint64 id = 2;
+  repeated float values = 3;
+}
+
+message Neighbor {
+  uint64 id = 1;
+  float distance = 2;
+  uint32 partition = 3;
+}
+
+// Shared by the Shard and Router services.
+message HealthRequest {}
+
+message HealthResponse {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    SERVING = 1;
+    NOT_SERVING = 2;   // e.g. replaying the log after a restart
+  }
+  Status status = 1;
+  string service_id = 2;   // "shard-0-r1", "router"
+  string detail = 3;       // free text for humans; never parsed
+}
+
+// Contract 5: the log record. Written by M3's producer, consumed by M3's consumer.
+// Keyed by "namespace|id" so a partition's records for one id stay ordered.
+message LogRecord {
+  enum Op {
+    OP_UNSPECIFIED = 0;
+    INSERT = 1;
+    DELETE = 2;
+  }
+  Op op = 1;
+  string namespace = 2;
+  uint64 id = 3;
+  repeated float values = 4;      // empty for DELETE
+  int64 produced_unix_us = 5;     // producer clock; diagnostics only, never used for latency
+  uint32 partition_hint = 6;      // what the producer computed; the consumer trusts Kafka, not this
+}

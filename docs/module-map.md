@@ -44,7 +44,7 @@ change: open an ADR (ADR-000 rule 4).
 
 | ID | Module | Owned paths | Depends on | Track | Weeks |
 |---|---|---|---|---|---|
-| **M0** | [Contracts & scaffolding](modules/M00-contracts.md) | `proto/`, `internal/config/`, `internal/index/iface.go`, `internal/metrics/`, `Makefile`, `go.mod`, `docs/results-schema.md`, `docs/predictions.md`, `docs/modules/`, `docs/adr/` | — | Both | 1 |
+| **M0** | [Contracts & scaffolding](modules/M00-contracts.md) | `proto/` (incl. generated `proto/gen/`, except `sidecar.proto`), `internal/config/`, `internal/index/iface.go`, `internal/index/fake/`, `internal/index/indextest/`, `internal/metrics/`, `Makefile`, `go.mod`, `docs/results-schema.md`, `docs/predictions.md`, `docs/modules/`, `docs/adr/` | — | Both | 1 |
 | **M1** | [Index adapter](modules/M01-index-adapter.md) | `internal/index/*` (impls), `sidecar/` | M0 | A | 1–2 |
 | **M2** | [Placement](modules/M02-placement.md) | `internal/placement/` | M0 | A | 3–4 |
 | **M3** | [Log consumer](modules/M03-consumer.md) | `internal/consumer/`, `internal/tailbuf/`, `cmd/producer/` | M0 | A | 2 |

@@ -1,0 +1,55 @@
+// Contract 1 of docs/modules/M00-contracts.md. Implemented by M5, consumed by scripts and the
+// F6 harness. Frozen.
+syntax = "proto3";
+
+package vectorstore.v1;
+
+option go_package = "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1";
+
+service Admin {
+  rpc GetPlacementMap(GetPlacementMapRequest) returns (PlacementMap);
+  rpc MovePartition(MovePartitionRequest) returns (MovePartitionResponse);
+  rpc ClusterStatus(ClusterStatusRequest) returns (ClusterStatusResponse);
+}
+
+message PlacementMap {
+  uint32 version = 1;
+  string mode = 2;                              // "hash" | "centroid"
+  map<uint32, string> partition_to_shard = 3;   // partition -> shard id ("shard-0")
+  repeated Centroid centroids = 4;              // populated in centroid mode only
+}
+
+message Centroid {
+  uint32 partition = 1;
+  repeated float values = 2;
+}
+
+message GetPlacementMapRequest {}
+
+message MovePartitionRequest {
+  uint32 partition = 1;
+  string to_shard = 2;
+}
+
+message MovePartitionResponse {
+  uint32 new_version = 1;     // placement map version after the move
+  string from_shard = 2;
+}
+
+message ClusterStatusRequest {}
+
+message ClusterStatusResponse {
+  uint32 placement_map_version = 1;
+  repeated ReplicaStatus replicas = 2;
+}
+
+// One row per shard replica the router knows about.
+message ReplicaStatus {
+  string shard_id = 1;          // "shard-0"
+  uint32 replica_id = 2;        // j in shard-{i}-r{j}
+  bool reachable = 3;
+  uint64 min_applied_offset = 4;
+  uint32 placement_map_version = 5;
+  uint64 live_count = 6;
+  uint32 tail_buffer_depth = 7;
+}

@@ -1,0 +1,119 @@
+# Owned by M0. Targets for paths another module owns delegate to that module's files and fail
+# with a clear message until the module lands.
+
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+PROFILE ?= single
+STACK   ?= vectorstore
+
+PROTO_DIR   := proto
+PROTO_FILES := $(sort $(wildcard $(PROTO_DIR)/vectorstore/v1/*.proto))
+GO_OUT      := $(PROTO_DIR)/gen/go
+PY_OUT      := $(PROTO_DIR)/gen/python
+
+# Python codegen uses the protoc bundled in grpcio-tools, pinned in proto/requirements-tools.txt,
+# so the output does not depend on the system protoc. Go codegen uses the system protoc with the
+# plugin versions pinned below.
+VENV                   := .venv
+PYTHON                 := $(VENV)/bin/python
+VENV_STAMP             := $(VENV)/.installed
+PROTOC_GEN_GO_VERSION  := v1.36.10
+PROTOC_GEN_GRPC_VERSION := v1.6.0
+GOBIN                  := $(shell go env GOPATH)/bin
+
+PROFILE_ENV := deploy/profiles/$(PROFILE)/profile.env
+COMPOSE     := deploy/compose.yaml
+
+.PHONY: help
+help: ## List targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+
+# ---------------------------------------------------------------- codegen (M0)
+
+$(VENV_STAMP): $(PROTO_DIR)/requirements-tools.txt
+	python3 -m venv $(VENV)
+	$(VENV)/bin/pip install -q -r $(PROTO_DIR)/requirements-tools.txt
+	@touch $@
+
+.PHONY: proto-tools
+proto-tools: $(VENV_STAMP) ## Install pinned protoc plugins (Go) and grpcio-tools (Python venv)
+	go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
+	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GRPC_VERSION)
+
+.PHONY: proto
+proto: $(VENV_STAMP) ## Regenerate Go and Python stubs from proto/vectorstore/v1/
+	rm -rf $(GO_OUT) $(PY_OUT)
+	mkdir -p $(GO_OUT) $(PY_OUT)
+	PATH="$(GOBIN):$$PATH" protoc -I $(PROTO_DIR) \
+		--go_out=$(GO_OUT) --go_opt=paths=source_relative \
+		--go-grpc_out=$(GO_OUT) --go-grpc_opt=paths=source_relative \
+		$(PROTO_FILES:$(PROTO_DIR)/%=%)
+	$(PYTHON) -m grpc_tools.protoc -I $(PROTO_DIR) \
+		--python_out=$(PY_OUT) --pyi_out=$(PY_OUT) --grpc_python_out=$(PY_OUT) \
+		$(PROTO_FILES:$(PROTO_DIR)/%=%)
+	touch $(PY_OUT)/vectorstore/__init__.py $(PY_OUT)/vectorstore/v1/__init__.py
+
+.PHONY: proto-check
+proto-check: proto ## Fail if committed stubs differ from a fresh regeneration
+	@git diff --quiet --exit-code -- $(PROTO_DIR)/gen && \
+	  test -z "$$(git ls-files --others --exclude-standard -- $(PROTO_DIR)/gen)" || \
+	  { echo "proto/gen is stale: run 'make proto' and commit the result"; exit 1; }
+
+# ---------------------------------------------------------------- Go
+
+.PHONY: build
+build: ## go build + go vet
+	go build ./...
+	go vet ./...
+
+.PHONY: test
+test: ## Unit tests with the race detector (fakes only, no cluster)
+	go test -race ./...
+
+.PHONY: test-py-stubs
+test-py-stubs: $(VENV_STAMP) ## Check the Python stubs import
+	PYTHONPATH=$(PY_OUT) $(PYTHON) -c "from vectorstore.v1 import common_pb2, shard_pb2_grpc, router_pb2_grpc, admin_pb2_grpc; print('python stubs ok')"
+
+# ---------------------------------------------------------------- stack (M6 owns deploy/)
+
+.PHONY: up
+up: ## Bring up the stack: make up PROFILE=single|lan|cloud
+	@test -f $(COMPOSE) || { echo "$(COMPOSE) missing: M6 (deploy) has not landed yet"; exit 1; }
+	@test -f $(PROFILE_ENV) || { echo "$(PROFILE_ENV) missing: unknown profile '$(PROFILE)' or M6 not landed"; exit 1; }
+	@if [ "$(PROFILE)" = single ]; then \
+	  docker compose --env-file $(PROFILE_ENV) -f $(COMPOSE) up -d; \
+	else \
+	  set -a && . ./$(PROFILE_ENV) && set +a && docker stack deploy -c $(COMPOSE) $(STACK); \
+	fi
+
+.PHONY: down
+down: ## Tear down the stack for PROFILE
+	@test -f $(COMPOSE) || { echo "$(COMPOSE) missing: M6 (deploy) has not landed yet"; exit 1; }
+	@if [ "$(PROFILE)" = single ]; then \
+	  docker compose --env-file $(PROFILE_ENV) -f $(COMPOSE) down; \
+	else \
+	  docker stack rm $(STACK); \
+	fi
+
+.PHONY: preflight
+preflight: ## Node checks before lan/cloud campaigns (scripts/preflight.sh, M6)
+	@test -x scripts/preflight.sh || { echo "scripts/preflight.sh missing: M6 has not landed yet"; exit 1; }
+	scripts/preflight.sh
+
+.PHONY: sidecar-up
+sidecar-up: ## Run the Python hnswlib sidecar alone (sidecar/, M1)
+	@test -f sidecar/server.py || { echo "sidecar/server.py missing: M1 has not landed yet"; exit 1; }
+	PYTHONPATH=$(PY_OUT) $(PYTHON) sidecar/server.py
+
+.PHONY: demo
+demo: ## Ingest, kill a shard, show coverage, recover (scripts/demo.sh, M12)
+	@test -x scripts/demo.sh || { echo "scripts/demo.sh missing: M12 has not landed yet"; exit 1; }
+	scripts/demo.sh
+
+# ---------------------------------------------------------------- gate
+
+# Must be green before any PR. The Profile S integration step joins here once M6 provides
+# deploy/compose.yaml.
+.PHONY: check
+check: proto-check build test test-py-stubs ## Everything a PR must pass

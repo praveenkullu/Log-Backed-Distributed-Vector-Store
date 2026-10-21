@@ -6,9 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A two-person, nine-week course project (LTU MCS7033): a **log-backed distributed vector store**.
 A durable append-only log (Redpanda) is the source of truth, and the sharded HNSW index is derived
-state rebuilt by replaying the log. **No code exists yet.** The repository is planning documents
-only, and implementation starts with module M0. The repo is not yet a git repository
-(`git init` is a Day-1 step, PROJECT_PLAN §14).
+state rebuilt by replaying the log. **M0 (contracts and scaffolding) is implemented:** `proto/`
+plus committed stubs in `proto/gen/`, `internal/config`, `internal/index` (interface, `fake`,
+`indextest` conformance suite), `internal/metrics` and the `Makefile`. No other module has started.
+Go module path: `github.com/praveenkullu/vectorstore`.
 
 Key documents:
 - `docs/module-map.md`: **start here.** Dependency graph, path ownership table, fakes and execution order.
@@ -18,7 +19,10 @@ Key documents:
 - `docs/predictions.md`: pre-registered hypotheses for figures F1–F6. Its outcome table is append-only.
 - `PROJECT_PLAN.md`: the schedule, experiments (F1–F6), deployment profiles and risks. `PROJECT_CONTEXT.md`: background, prior art and **rejected alternatives (§12): do not re-propose them.**
 
-## Commands (planned; defined by M0/M6, not yet implemented)
+## Commands
+
+`make proto`, `make check`, `make build` and `make test` work now. `up`, `down`, `preflight`,
+`sidecar-up` and `demo` exist but fail with a message until M6/M1/M12 land.
 
 ```
 make proto                 # regenerate Go + Python stubs from proto/vectorstore/v1/

@@ -1,0 +1,42 @@
+// Contract 1 of docs/modules/M00-contracts.md. Implemented by M5, consumed by M9. Frozen.
+syntax = "proto3";
+
+package vectorstore.v1;
+
+import "vectorstore/v1/common.proto";
+
+option go_package = "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1";
+
+// Error semantics (frozen):
+//   min_coverage not met               -> FAILED_PRECONDITION, CoverageDetail in the status details
+//   min_offset not met by any replica  -> UNAVAILABLE
+//   unknown namespace                  -> empty result with coverage = 1.0, never an error
+service Router {
+  rpc Search(SearchRequest) returns (SearchResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message SearchRequest {
+  string namespace = 1;
+  repeated float query = 2;
+  uint32 k = 3;
+  uint64 min_offset = 4;      // freshness floor; 0 = don't care
+  float min_coverage = 5;     // 0 = accept any degraded result; 1.0 = require full coverage
+  uint32 ef_search = 6;       // 0 = VS_INDEX_EF_SEARCH
+}
+
+message SearchResponse {
+  repeated Neighbor neighbors = 1;
+  float coverage = 2;                       // shards_ok / shards_total
+  repeated uint32 missing_partitions = 3;
+  bool degraded = 4;
+  uint32 shards_touched = 5;                // F5 reads this
+  uint32 placement_map_version = 6;
+}
+
+// Packed into the google.rpc.Status details of a FAILED_PRECONDITION from Search.
+message CoverageDetail {
+  float coverage = 1;                       // what was achieved
+  float min_coverage = 2;                   // what was required
+  repeated uint32 missing_partitions = 3;
+}

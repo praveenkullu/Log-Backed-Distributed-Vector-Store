@@ -1,0 +1,59 @@
+// Contract 1 of docs/modules/M00-contracts.md. Implemented by M4, consumed by M5. Frozen.
+syntax = "proto3";
+
+package vectorstore.v1;
+
+import "vectorstore/v1/admin.proto";
+import "vectorstore/v1/common.proto";
+
+option go_package = "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1";
+
+service Shard {
+  // min_offset unmet -> UNAVAILABLE. A partition this shard does not own -> INVALID_ARGUMENT.
+  rpc Search(ShardSearchRequest) returns (ShardSearchResponse);
+  rpc AppliedOffset(AppliedOffsetRequest) returns (AppliedOffsetResponse);
+  rpc Checkpoint(CheckpointRequest) returns (CheckpointResponse);
+  // Idempotent and version-guarded: accepts only a strictly greater version.
+  rpc SetPlacementMap(PlacementMap) returns (SetPlacementMapResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+message ShardSearchRequest {
+  string namespace = 1;
+  repeated float query = 2;
+  uint32 k = 3;
+  repeated uint32 partitions = 4;   // which of its owned partitions to search
+  uint64 min_offset = 5;            // 0 = don't care
+  uint32 ef_search = 6;             // 0 = VS_INDEX_EF_SEARCH
+}
+
+message ShardSearchResponse {
+  repeated Neighbor neighbors = 1;
+  uint64 applied_offset = 2;
+  repeated uint32 partitions_searched = 3;
+  bool from_tail_buffer = 4;        // true if any result came from the tail buffer
+}
+
+message AppliedOffsetRequest {}
+
+message AppliedOffsetResponse {
+  map<uint32, uint64> offset_by_partition = 1;  // partition -> applied offset
+  uint64 min_applied_offset = 2;
+  uint32 placement_map_version = 3;
+  uint64 live_count = 4;
+  uint32 tail_buffer_depth = 5;     // 0 when the buffer is disabled
+}
+
+// Forces a checkpoint now, outside the VS_CHECKPOINT_INTERVAL_SEC schedule.
+message CheckpointRequest {}
+
+message CheckpointResponse {
+  string dir = 1;                                // {VS_CHECKPOINT_DIR}/{shard}-r{j}/{offset}/
+  map<uint32, uint64> offset_by_partition = 2;   // offsets the snapshot is consistent with
+  int64 duration_us = 3;                         // shard-local wall time; diagnostics only
+}
+
+message SetPlacementMapResponse {
+  uint32 version_in_force = 1;   // the version the shard holds after this call
+  bool accepted = 2;             // false when the offered version was lower
+}

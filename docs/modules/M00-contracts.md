@@ -19,6 +19,8 @@ proto/vectorstore/v1/{shard,router,admin,common}.proto
 internal/config/
 internal/index/iface.go          # the interface ONLY; impls belong to M1
 internal/index/fake/             # in-memory brute-force Index, for M3 and M4 tests
+internal/index/indextest/        # shared Index conformance suite; fake and every M1 impl run it
+proto/gen/{go,python}/           # generated stubs, committed; `make proto-check` keeps them fresh
 internal/metrics/
 go.mod  go.sum  Makefile  .gitignore  buf.yaml (or protoc invocation in Makefile)
 docs/results-schema.md  docs/predictions.md  docs/module-map.md  docs/modules/*  docs/adr/*
@@ -26,15 +28,15 @@ docs/results-schema.md  docs/predictions.md  docs/module-map.md  docs/modules/* 
 
 ## Done criteria
 
-- [ ] `docs/predictions.md` committed and signed by both people **before any other code**
+- [x] `docs/predictions.md` committed and signed by both people **before any other code**
       (PROJECT_PLAN §14 step 1 — one hour, both, no exceptions).
-- [ ] `make proto` regenerates Go stubs and Python stubs from `proto/` deterministically.
-- [ ] `go build ./...` and `go vet ./...` pass on an otherwise empty repo.
-- [ ] `internal/index/fake` passes a recall sanity test (brute force is exact, so recall@10 = 1.0).
-- [ ] `make up PROFILE=single` is defined (may fail until M6 lands — the target must exist).
-- [ ] Every config key below resolves from env with a default, and `config.Dump()` returns the flat
+- [x] `make proto` regenerates Go stubs and Python stubs from `proto/` deterministically.
+- [x] `go build ./...` and `go vet ./...` pass on an otherwise empty repo.
+- [x] `internal/index/fake` passes a recall sanity test (brute force is exact, so recall@10 = 1.0).
+- [x] `make up PROFILE=single` is defined (may fail until M6 lands — the target must exist).
+- [x] Every config key below resolves from env with a default, and `config.Dump()` returns the flat
       map that `manifest.json.config` requires.
-- [ ] A one-line pointer to `docs/module-map.md` added to `PROJECT_PLAN.md`.
+- [x] A one-line pointer to `docs/module-map.md` added to `PROJECT_PLAN.md`.
 
 ---
 
