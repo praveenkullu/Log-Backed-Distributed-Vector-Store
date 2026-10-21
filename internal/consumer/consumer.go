@@ -40,6 +40,8 @@ type Options struct {
 	CheckpointInterval time.Duration // VS_CHECKPOINT_INTERVAL_SEC; 0 disables
 	Checkpoints        *Checkpoints  // required unless CheckpointInterval is 0
 	Logger             *slog.Logger
+	// ObserveApply, if set, is called with the duration of every applied fetch (metrics).
+	ObserveApply func(time.Duration)
 }
 
 // RecoveryInfo describes what Recover did; F3 and the shard's logs report it.
@@ -156,8 +158,12 @@ func (c *Consumer) apply(ctx context.Context, f Fetch) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	recs := slices.DeleteFunc(f.Records, func(r Record) bool { return !c.owned[r.Partition] })
+	t0 := time.Now()
 	if err := c.applier.Apply(ctx, recs); err != nil {
 		return err
+	}
+	if c.opts.ObserveApply != nil && len(recs) > 0 {
+		c.opts.ObserveApply(time.Since(t0))
 	}
 	c.offsets.Load().Advance(recs, f.HighWatermarks)
 	return nil
