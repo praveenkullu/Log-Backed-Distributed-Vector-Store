@@ -276,6 +276,13 @@ it fills. Writing starts in week 2, with the implementation section written as e
   2. Use a 1k query subset for the intermediate steps.
   3. Use fewer rounds (5 → 2).
 - The budget must satisfy: `Σ(configs × runs × T_run) ≤ 60% of the campaign window`.
+- **Measured 2026-10-22 (Profile S, i5-10210U laptop):** single-node baseline, full SIFT1M
+  runbook, 1k-query subset at every search step: **`T_run` = 844 s (14 min)**. Of that, 640
+  search steps × 1,000 queries ≈ 5 min; the rest is inserting 1M vectors. The system adds the
+  log and RPC hops, so budget `T_run` ≈ 30 min for system runs until one is timed.
+  - Budget: F1 is 3 systems (+2 extra rebuild intervals) × 3 runs ≈ 15 runs ≈ 4–7 h; F4 and F5
+    are a few configurations × 3 runs each. This fits the week-2–4 nights on one laptop with
+    lever 2 (1k queries) already applied; levers 1 and 3 stay in reserve.
 
 ---
 
