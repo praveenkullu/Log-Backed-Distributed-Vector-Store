@@ -8,3 +8,5 @@ __pycache__/
 .DS_Store
 /deploy/compose.yaml
 /results/*/driver.log.tmp
+# Raw run output is large (~60 MB per F1 run); it is archived, not committed.
+/results/
