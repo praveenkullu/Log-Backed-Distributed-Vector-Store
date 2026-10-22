@@ -8,6 +8,7 @@ import os
 import platform
 import socket
 import subprocess
+import time
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -30,9 +31,15 @@ def git_state() -> tuple[str, bool]:
     return sha, dirty
 
 
-def run_id(figure: str, profile: str, sha: str) -> str:
-    ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    return f"{figure}-{profile}-{ts}-{sha[:7]}".lower()
+def run_id(figure: str, profile: str, sha: str, out_dir: str | None = None) -> str:
+    """<figure>-<profile>-<UTC yyyymmddThhmmssZ>-<short sha>. The format has one-second
+    resolution, so when out_dir already holds this id, wait for the next second."""
+    while True:
+        ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        rid = f"{figure}-{profile}-{ts}-{sha[:7]}".lower()
+        if out_dir is None or not os.path.exists(os.path.join(out_dir, rid)):
+            return rid
+        time.sleep(0.05)
 
 
 def _disk_type() -> str:

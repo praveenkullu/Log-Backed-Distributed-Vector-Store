@@ -81,7 +81,7 @@ def execute(engine: Engine, *, data_dir: str, gt_dir: str, out_dir: str, profile
     queries = read_fbin(os.path.join(data_dir, "query.fbin"))[: meta["queries"]]
 
     sha, dirty = mf.git_state()
-    rid = mf.run_id("f1", profile, sha)
+    rid = mf.run_id("f1", profile, sha, out_dir)
     w = RunWriter(os.path.join(out_dir, rid))
     man = {
         "run_id": rid, "figure": "f1", "profile": profile, "system": system, "started_utc": mf.utc_now(),
