@@ -6,10 +6,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A two-person, nine-week course project (LTU MCS7033): a **log-backed distributed vector store**.
 A durable append-only log (Redpanda) is the source of truth, and the sharded HNSW index is derived
-state rebuilt by replaying the log. **M0 (contracts and scaffolding) is implemented:** `proto/`
-plus committed stubs in `proto/gen/`, `internal/config`, `internal/index` (interface, `fake`,
-`indextest` conformance suite), `internal/metrics` and the `Makefile`. No other module has started.
-Go module path: `github.com/praveenkullu/vectorstore`.
+state rebuilt by replaying the log.
+
+**Status (2026-10-22), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
+- Done and tested with fakes: M0 contracts, M1 sidecar (`sidecar/`, `internal/index/sidecar`),
+  M2 placement, M3 consumer + `cmd/producer`, M4 `cmd/shard`, M5 `cmd/router` + `cmd/admin`,
+  M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines.
+- Written, not yet run: M6 (`deploy/render.py`, Dockerfiles, `profiles/single`): **Docker
+  daemon is not running**; the user must `sudo systemctl start docker`.
+- Next: M9 driver (`eval/driver.py`, `eval/driverlib/` — `writers.py` and `manifest.py` exist),
+  then M10 faults, M11 plots, M6 end-to-end, M12 paper (required).
+- ADRs 001–005 in `docs/adr/` amend the contracts (contract v1.3); read them before M9.
+- F1 baseline campaign is in `results/` (git-ignored): single-node recall 0.983; rebuild
+  every 64/128/256 steps 0.828/0.717/0.321. T_run ≈ 14 min (PROJECT_PLAN §7.3).
+- Workflow: finish one module, commit, then stop for the user to compact.
+
+Go module path: `github.com/praveenkullu/vectorstore`. Python tooling lives in `.venv`
+(`make sidecar-deps`, `pip install -r eval/requirements.txt`).
 
 Key documents:
 - `docs/module-map.md`: **start here.** Dependency graph, path ownership table, fakes and execution order.
@@ -21,8 +34,8 @@ Key documents:
 
 ## Commands
 
-`make proto`, `make check`, `make build` and `make test` work now. `up`, `down`, `preflight`,
-`sidecar-up` and `demo` exist but fail with a message until M6/M1/M12 land.
+`make check` (proto-check, build, race tests, sidecar and eval pytest) is the PR gate. `make images`,
+`make render`/`up`/`down` need Docker; `preflight` and `demo` fail with a message until M6/M12 land.
 
 ```
 make proto                 # regenerate Go + Python stubs from proto/vectorstore/v1/
