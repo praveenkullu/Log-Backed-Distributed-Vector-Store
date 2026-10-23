@@ -80,9 +80,9 @@ test-py-stubs: $(VENV_STAMP) ## Check the Python stubs import
 
 .PHONY: images
 images: ## Build the Go, sidecar and driver images
-	docker build -f deploy/Dockerfile.go -t vectorstore/go:dev .
+	docker build -f deploy/Dockerfile.services -t vectorstore/go:dev .
 	docker build -f sidecar/Dockerfile -t vectorstore/sidecar:dev .
-	docker build -f deploy/Dockerfile.driver -t vectorstore/driver:dev .
+	docker build -f deploy/Dockerfile.driver --build-arg GIT_SHA=$$(git rev-parse HEAD) -t vectorstore/driver:dev .
 
 .PHONY: render
 render: ## Render deploy/compose.yaml for PROFILE
@@ -147,5 +147,11 @@ demo: ## Ingest, kill a shard, show coverage, recover (scripts/demo.sh, M12)
 
 # Must be green before any PR. The Profile S integration step joins here once M6 provides
 # deploy/compose.yaml.
+.PHONY: deploy-lint
+deploy-lint: ## M6 rule: no localhost, IPs, container_name or cpuset in deploy/ (comments and the 0.0.0.0 bind aside)
+	@! grep -rnE 'localhost|container_name|cpuset|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' deploy/ \
+	  | grep -vE '^[^:]+:[0-9]+:\s*(#|Rules kept|no localhost)|0\.0\.0\.0:' \
+	  || { echo "deploy/ breaks the profile-agnostic rule (see above)"; exit 1; }
+
 .PHONY: check
-check: proto-check build test test-py-stubs sidecar-test eval-test ## Everything a PR must pass
+check: proto-check deploy-lint build test test-py-stubs sidecar-test eval-test ## Everything a PR must pass

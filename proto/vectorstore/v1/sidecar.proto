@@ -17,6 +17,7 @@ service IndexSidecar {
   rpc AddBatch(SidecarAddBatchRequest) returns (SidecarAddBatchResponse);
   rpc MarkDelete(SidecarMarkDeleteRequest) returns (SidecarMarkDeleteResponse);
   rpc Search(SidecarSearchRequest) returns (SidecarSearchResponse);
+  rpc SearchMany(SidecarSearchManyRequest) returns (SidecarSearchManyResponse);  // ADR-008
   rpc Stats(SidecarStatsRequest) returns (SidecarStatsResponse);
   rpc Snapshot(SidecarSnapshotRequest) returns (SidecarSnapshotResponse);
   rpc Load(SidecarLoadRequest) returns (SidecarLoadResponse);
@@ -65,6 +66,21 @@ message SidecarSearchRequest {
 message SidecarSearchResponse {
   repeated uint64 ids = 1;
   repeated float distances = 2;
+}
+
+// One query against several namespaces (a shard's partitions, ADR-003) in one call. Per-call
+// overhead in the Python server, not the search, dominated a 16-partition shard query (ADR-008).
+message SidecarSearchManyRequest {
+  string instance_id = 1;
+  repeated string namespaces = 2;
+  bytes query = 3;
+  uint32 k = 4;
+  uint32 ef_search = 5;
+}
+
+// One result per namespace, in request order.
+message SidecarSearchManyResponse {
+  repeated SidecarSearchResponse results = 1;
 }
 
 message SidecarStatsRequest {

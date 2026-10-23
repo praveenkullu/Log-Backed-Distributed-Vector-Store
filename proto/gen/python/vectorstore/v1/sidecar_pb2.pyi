@@ -1,8 +1,8 @@
 from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from collections.abc import Iterable as _Iterable
-from typing import ClassVar as _ClassVar, Optional as _Optional
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -77,6 +77,26 @@ class SidecarSearchResponse(_message.Message):
     ids: _containers.RepeatedScalarFieldContainer[int]
     distances: _containers.RepeatedScalarFieldContainer[float]
     def __init__(self, ids: _Optional[_Iterable[int]] = ..., distances: _Optional[_Iterable[float]] = ...) -> None: ...
+
+class SidecarSearchManyRequest(_message.Message):
+    __slots__ = ("instance_id", "namespaces", "query", "k", "ef_search")
+    INSTANCE_ID_FIELD_NUMBER: _ClassVar[int]
+    NAMESPACES_FIELD_NUMBER: _ClassVar[int]
+    QUERY_FIELD_NUMBER: _ClassVar[int]
+    K_FIELD_NUMBER: _ClassVar[int]
+    EF_SEARCH_FIELD_NUMBER: _ClassVar[int]
+    instance_id: str
+    namespaces: _containers.RepeatedScalarFieldContainer[str]
+    query: bytes
+    k: int
+    ef_search: int
+    def __init__(self, instance_id: _Optional[str] = ..., namespaces: _Optional[_Iterable[str]] = ..., query: _Optional[bytes] = ..., k: _Optional[int] = ..., ef_search: _Optional[int] = ...) -> None: ...
+
+class SidecarSearchManyResponse(_message.Message):
+    __slots__ = ("results",)
+    RESULTS_FIELD_NUMBER: _ClassVar[int]
+    results: _containers.RepeatedCompositeFieldContainer[SidecarSearchResponse]
+    def __init__(self, results: _Optional[_Iterable[_Union[SidecarSearchResponse, _Mapping]]] = ...) -> None: ...
 
 class SidecarStatsRequest(_message.Message):
     __slots__ = ("instance_id",)

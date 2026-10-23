@@ -97,22 +97,61 @@ func (c *Client) MarkDelete(ctx context.Context, namespace string, id uint64) er
 }
 
 func (c *Client) Search(ctx context.Context, namespace string, query []float32, k int, efSearch int) ([]index.Neighbor, error) {
-	if len(query) != c.params.Dim {
-		return nil, fmt.Errorf("sidecar: query has dim %d, want %d", len(query), c.params.Dim)
-	}
-	if k <= 0 {
-		return nil, fmt.Errorf("sidecar: k must be positive, got %d", k)
-	}
-	if efSearch <= 0 {
-		efSearch = c.params.EfSearch
+	if err := c.checkQuery(query, k); err != nil {
+		return nil, err
 	}
 	resp, err := c.rpc.Search(ctx, &pb.SidecarSearchRequest{
 		InstanceId: c.instance, Namespace: namespace, Query: appendFloats(nil, query),
-		K: uint32(k), EfSearch: uint32(efSearch),
+		K: uint32(k), EfSearch: uint32(c.ef(efSearch)),
 	})
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	return neighbors(resp)
+}
+
+// SearchMany is index.MultiSearcher: one RPC for all of a shard's partitions (ADR-008).
+func (c *Client) SearchMany(ctx context.Context, namespaces []string, query []float32, k int, efSearch int) ([][]index.Neighbor, error) {
+	if err := c.checkQuery(query, k); err != nil {
+		return nil, err
+	}
+	resp, err := c.rpc.SearchMany(ctx, &pb.SidecarSearchManyRequest{
+		InstanceId: c.instance, Namespaces: namespaces, Query: appendFloats(nil, query),
+		K: uint32(k), EfSearch: uint32(c.ef(efSearch)),
+	})
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if len(resp.Results) != len(namespaces) {
+		return nil, fmt.Errorf("sidecar: %d results for %d namespaces", len(resp.Results), len(namespaces))
+	}
+	out := make([][]index.Neighbor, len(namespaces))
+	for i, r := range resp.Results {
+		if out[i], err = neighbors(r); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func (c *Client) checkQuery(query []float32, k int) error {
+	if len(query) != c.params.Dim {
+		return fmt.Errorf("sidecar: query has dim %d, want %d", len(query), c.params.Dim)
+	}
+	if k <= 0 {
+		return fmt.Errorf("sidecar: k must be positive, got %d", k)
+	}
+	return nil
+}
+
+func (c *Client) ef(efSearch int) int {
+	if efSearch <= 0 {
+		return c.params.EfSearch
+	}
+	return efSearch
+}
+
+func neighbors(resp *pb.SidecarSearchResponse) ([]index.Neighbor, error) {
 	if len(resp.Ids) != len(resp.Distances) {
 		return nil, fmt.Errorf("sidecar: %d ids but %d distances", len(resp.Ids), len(resp.Distances))
 	}

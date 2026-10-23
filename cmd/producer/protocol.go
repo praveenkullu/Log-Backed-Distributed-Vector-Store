@@ -107,7 +107,10 @@ func (p *Producer) Do(ctx context.Context, cmd Command) Reply {
 			return Reply{Error: err.Error(), N: rep.N}
 		}
 		for j, r := range recs {
-			rep.LastOffsets[strconv.FormatUint(uint64(r.Partition), 10)] = offs[j]
+			k := strconv.FormatUint(uint64(r.Partition), 10)
+			if o, ok := rep.LastOffsets[k]; !ok || offs[j] > o {
+				rep.LastOffsets[k] = offs[j]
+			}
 		}
 		rep.N += len(recs)
 		if len(ids) == 1 {

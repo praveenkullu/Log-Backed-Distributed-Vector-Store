@@ -34,7 +34,7 @@ type router struct {
 	log           *slog.Logger
 
 	rr    map[string]*atomic.Uint64 // per shard, for round_robin
-	mapMu sync.Mutex // serialises MovePartition
+	mapMu sync.Mutex                // serialises MovePartition
 	pmap  atomic.Pointer[routedMap]
 }
 

@@ -54,33 +54,47 @@ func (s *server) Search(ctx context.Context, req *pb.ShardSearchRequest) (*pb.Sh
 		ef = s.efSearch
 	}
 
-	results := make([][]*pb.Neighbor, len(parts))
-	g, gctx := errgroup.WithContext(ctx)
-	for i, p := range parts {
-		g.Go(func() error {
-			got, err := s.idx.Search(gctx, index.PartitionNamespace(req.Namespace, p), req.Query, int(req.K), ef)
-			if err != nil {
-				return err
-			}
-			out := make([]*pb.Neighbor, len(got))
-			for j, n := range got {
-				out[j] = &pb.Neighbor{Id: n.ID, Distance: n.Distance, Partition: p}
-			}
-			results[i] = out
-			return nil
-		})
-	}
-	if err := g.Wait(); err != nil {
+	got, err := s.searchPartitions(ctx, req.Namespace, parts, req.Query, int(req.K), ef)
+	if err != nil {
 		if ctx.Err() != nil {
 			return nil, status.FromContextError(ctx.Err()).Err()
 		}
 		return nil, status.Errorf(codes.Internal, "index search: %v", err)
+	}
+	results := make([][]*pb.Neighbor, len(parts))
+	for i, p := range parts {
+		results[i] = make([]*pb.Neighbor, len(got[i]))
+		for j, n := range got[i] {
+			results[i][j] = &pb.Neighbor{Id: n.ID, Distance: n.Distance, Partition: p}
+		}
 	}
 	return &pb.ShardSearchResponse{
 		Neighbors:          mergeTopK(results, int(req.K)),
 		AppliedOffset:      applied,
 		PartitionsSearched: parts,
 	}, nil
+}
+
+// searchPartitions searches each partition's graph: in one call when the index is a
+// MultiSearcher (the sidecar, ADR-008), otherwise one Search per partition in parallel.
+func (s *server) searchPartitions(ctx context.Context, ns string, parts []uint32, query []float32, k, ef int) ([][]index.Neighbor, error) {
+	names := make([]string, len(parts))
+	for i, p := range parts {
+		names[i] = index.PartitionNamespace(ns, p)
+	}
+	if ms, ok := s.idx.(index.MultiSearcher); ok {
+		return ms.SearchMany(ctx, names, query, k, ef)
+	}
+	out := make([][]index.Neighbor, len(parts))
+	g, gctx := errgroup.WithContext(ctx)
+	for i, name := range names {
+		g.Go(func() error {
+			var err error
+			out[i], err = s.idx.Search(gctx, name, query, k, ef)
+			return err
+		})
+	}
+	return out, g.Wait()
 }
 
 // mergeTopK merges per-partition result lists (each nearest first) into the k nearest overall,

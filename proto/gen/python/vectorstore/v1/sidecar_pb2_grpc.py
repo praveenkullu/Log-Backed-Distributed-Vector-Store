@@ -60,6 +60,11 @@ class IndexSidecarStub(object):
                 request_serializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchRequest.SerializeToString,
                 response_deserializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchResponse.FromString,
                 _registered_method=True)
+        self.SearchMany = channel.unary_unary(
+                '/vectorstore.v1.IndexSidecar/SearchMany',
+                request_serializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyRequest.SerializeToString,
+                response_deserializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyResponse.FromString,
+                _registered_method=True)
         self.Stats = channel.unary_unary(
                 '/vectorstore.v1.IndexSidecar/Stats',
                 request_serializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarStatsRequest.SerializeToString,
@@ -110,6 +115,13 @@ class IndexSidecarServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def SearchMany(self, request, context):
+        """ADR-008
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Stats(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -150,6 +162,11 @@ def add_IndexSidecarServicer_to_server(servicer, server):
                     servicer.Search,
                     request_deserializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchRequest.FromString,
                     response_serializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchResponse.SerializeToString,
+            ),
+            'SearchMany': grpc.unary_unary_rpc_method_handler(
+                    servicer.SearchMany,
+                    request_deserializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyRequest.FromString,
+                    response_serializer=vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyResponse.SerializeToString,
             ),
             'Stats': grpc.unary_unary_rpc_method_handler(
                     servicer.Stats,
@@ -281,6 +298,33 @@ class IndexSidecar(object):
             '/vectorstore.v1.IndexSidecar/Search',
             vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchRequest.SerializeToString,
             vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SearchMany(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/vectorstore.v1.IndexSidecar/SearchMany',
+            vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyRequest.SerializeToString,
+            vectorstore_dot_v1_dot_sidecar__pb2.SidecarSearchManyResponse.FromString,
             options,
             channel_credentials,
             insecure,

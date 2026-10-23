@@ -10,7 +10,7 @@ COPY proto/gen/go proto/gen/go
 RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/producer ./cmd/admin
 
 FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential iputils-ping \
     && rm -rf /var/lib/apt/lists/*
 COPY eval/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
@@ -18,5 +18,10 @@ COPY --from=build /out/ /usr/local/bin/
 WORKDIR /app
 COPY proto/gen/python proto/gen/python
 COPY eval eval
+# The driver resolves config defaults from the contract table (eval/driverlib/manifest.py).
+COPY docs/modules/M00-contracts.md docs/modules/M00-contracts.md
+# No .git in the image: the manifest's git_sha comes from here (make images passes it).
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
 ENV PYTHONPATH=/app/proto/gen/python
 ENTRYPOINT ["python", "eval/driver.py"]

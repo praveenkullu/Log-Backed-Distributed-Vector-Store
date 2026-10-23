@@ -98,3 +98,42 @@ func startSidecarB(b *testing.B) string { return startSidecar(b) }
 func openB(b *testing.B, addr string, dim int, capacity uint64) *sidecar.Client {
 	return open(b, addr, dim, capacity)
 }
+
+func TestSearchManyMatchesSearch(t *testing.T) {
+	ctx := context.Background()
+	c := open(t, startSidecar(t), 4, 100)
+	defer c.Close()
+	for p := range 3 {
+		ns := index.PartitionNamespace("ns", uint32(p))
+		for i := range 10 {
+			id := uint64(p*100 + i)
+			if err := c.Add(ctx, ns, id, []float32{float32(i), float32(p), 0, 0}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// "ns#9" was never written: it answers with no neighbours, like Search does.
+	names := []string{"ns#2", "ns#0", "ns#9", "ns#1"}
+	q := []float32{3.2, 1, 0, 0}
+	got, err := c.SearchMany(ctx, names, q, 4, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != len(names) {
+		t.Fatalf("%d results for %d namespaces", len(got), len(names))
+	}
+	for i, ns := range names {
+		want, err := c.Search(ctx, ns, q, 4, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got[i]) != len(want) {
+			t.Fatalf("%s: SearchMany %v, Search %v", ns, got[i], want)
+		}
+		for j := range want {
+			if got[i][j] != want[j] {
+				t.Fatalf("%s: SearchMany %v, Search %v", ns, got[i], want)
+			}
+		}
+	}
+}

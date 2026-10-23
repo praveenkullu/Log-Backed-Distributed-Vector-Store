@@ -26,6 +26,7 @@ const (
 	IndexSidecar_AddBatch_FullMethodName   = "/vectorstore.v1.IndexSidecar/AddBatch"
 	IndexSidecar_MarkDelete_FullMethodName = "/vectorstore.v1.IndexSidecar/MarkDelete"
 	IndexSidecar_Search_FullMethodName     = "/vectorstore.v1.IndexSidecar/Search"
+	IndexSidecar_SearchMany_FullMethodName = "/vectorstore.v1.IndexSidecar/SearchMany"
 	IndexSidecar_Stats_FullMethodName      = "/vectorstore.v1.IndexSidecar/Stats"
 	IndexSidecar_Snapshot_FullMethodName   = "/vectorstore.v1.IndexSidecar/Snapshot"
 	IndexSidecar_Load_FullMethodName       = "/vectorstore.v1.IndexSidecar/Load"
@@ -46,6 +47,7 @@ type IndexSidecarClient interface {
 	AddBatch(ctx context.Context, in *SidecarAddBatchRequest, opts ...grpc.CallOption) (*SidecarAddBatchResponse, error)
 	MarkDelete(ctx context.Context, in *SidecarMarkDeleteRequest, opts ...grpc.CallOption) (*SidecarMarkDeleteResponse, error)
 	Search(ctx context.Context, in *SidecarSearchRequest, opts ...grpc.CallOption) (*SidecarSearchResponse, error)
+	SearchMany(ctx context.Context, in *SidecarSearchManyRequest, opts ...grpc.CallOption) (*SidecarSearchManyResponse, error)
 	Stats(ctx context.Context, in *SidecarStatsRequest, opts ...grpc.CallOption) (*SidecarStatsResponse, error)
 	Snapshot(ctx context.Context, in *SidecarSnapshotRequest, opts ...grpc.CallOption) (*SidecarSnapshotResponse, error)
 	Load(ctx context.Context, in *SidecarLoadRequest, opts ...grpc.CallOption) (*SidecarLoadResponse, error)
@@ -99,6 +101,16 @@ func (c *indexSidecarClient) Search(ctx context.Context, in *SidecarSearchReques
 	return out, nil
 }
 
+func (c *indexSidecarClient) SearchMany(ctx context.Context, in *SidecarSearchManyRequest, opts ...grpc.CallOption) (*SidecarSearchManyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SidecarSearchManyResponse)
+	err := c.cc.Invoke(ctx, IndexSidecar_SearchMany_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *indexSidecarClient) Stats(ctx context.Context, in *SidecarStatsRequest, opts ...grpc.CallOption) (*SidecarStatsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SidecarStatsResponse)
@@ -144,6 +156,7 @@ type IndexSidecarServer interface {
 	AddBatch(context.Context, *SidecarAddBatchRequest) (*SidecarAddBatchResponse, error)
 	MarkDelete(context.Context, *SidecarMarkDeleteRequest) (*SidecarMarkDeleteResponse, error)
 	Search(context.Context, *SidecarSearchRequest) (*SidecarSearchResponse, error)
+	SearchMany(context.Context, *SidecarSearchManyRequest) (*SidecarSearchManyResponse, error)
 	Stats(context.Context, *SidecarStatsRequest) (*SidecarStatsResponse, error)
 	Snapshot(context.Context, *SidecarSnapshotRequest) (*SidecarSnapshotResponse, error)
 	Load(context.Context, *SidecarLoadRequest) (*SidecarLoadResponse, error)
@@ -168,6 +181,9 @@ func (UnimplementedIndexSidecarServer) MarkDelete(context.Context, *SidecarMarkD
 }
 func (UnimplementedIndexSidecarServer) Search(context.Context, *SidecarSearchRequest) (*SidecarSearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Search not implemented")
+}
+func (UnimplementedIndexSidecarServer) SearchMany(context.Context, *SidecarSearchManyRequest) (*SidecarSearchManyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchMany not implemented")
 }
 func (UnimplementedIndexSidecarServer) Stats(context.Context, *SidecarStatsRequest) (*SidecarStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Stats not implemented")
@@ -271,6 +287,24 @@ func _IndexSidecar_Search_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IndexSidecar_SearchMany_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SidecarSearchManyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IndexSidecarServer).SearchMany(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IndexSidecar_SearchMany_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IndexSidecarServer).SearchMany(ctx, req.(*SidecarSearchManyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _IndexSidecar_Stats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SidecarStatsRequest)
 	if err := dec(in); err != nil {
@@ -347,6 +381,10 @@ var IndexSidecar_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Search",
 			Handler:    _IndexSidecar_Search_Handler,
+		},
+		{
+			MethodName: "SearchMany",
+			Handler:    _IndexSidecar_SearchMany_Handler,
 		},
 		{
 			MethodName: "Stats",

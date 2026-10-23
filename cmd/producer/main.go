@@ -141,11 +141,21 @@ func (k *kafkaWriter) Write(ctx context.Context, recs []Out) ([]int64, error) {
 	if err := res.FirstErr(); err != nil {
 		return nil, err
 	}
-	offs := make([]int64, len(recs))
-	for i, r := range res {
-		offs[i] = r.Record.Offset
+	return offsetsInOrder(krs, res), nil
+}
+
+// offsetsInOrder gives each record its offset. ProduceSync returns results in the order the
+// broker acknowledged them, not the order they were passed, so results are matched by record.
+func offsetsInOrder(krs []*kgo.Record, res kgo.ProduceResults) []int64 {
+	at := make(map[*kgo.Record]int, len(krs))
+	for i, r := range krs {
+		at[r] = i
 	}
-	return offs, nil
+	offs := make([]int64, len(krs))
+	for _, r := range res {
+		offs[at[r.Record]] = r.Record.Offset
+	}
+	return offs
 }
 
 func marshal(m proto.Message) ([]byte, error) { return proto.Marshal(m) }

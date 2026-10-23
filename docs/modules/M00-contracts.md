@@ -170,7 +170,7 @@ Exceeding it returns `ErrAtCapacity`; the shard must log and fail loudly, never 
 
 ## Contract 3 — config keys
 
-**Contract version v1.3** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets; ADR-004 added `VS_ROUTER_PROBE`).
+**Contract version v1.4** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets; ADR-004 added `VS_ROUTER_PROBE`; ADR-008 added the optional `index.MultiSearcher` and `IndexSidecar.SearchMany`).
 
 Every key is read via `internal/config` only. No `localhost`, no hardcoded IPs, no hardcoded
 timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` feeds

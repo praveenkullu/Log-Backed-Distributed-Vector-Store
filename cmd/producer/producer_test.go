@@ -8,9 +8,12 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/praveenkullu/vectorstore/internal/consumer"
 	cfake "github.com/praveenkullu/vectorstore/internal/consumer/fake"
@@ -194,5 +197,16 @@ func TestProducedRecordsRoundTripThroughConsumer(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// ProduceSync reports results in acknowledgement order; offsets must still follow the records.
+func TestOffsetsInOrderMatchesByRecord(t *testing.T) {
+	krs := []*kgo.Record{{Partition: 37}, {Partition: 1}, {Partition: 37}}
+	krs[0].Offset, krs[1].Offset, krs[2].Offset = 9, 10, 11
+	res := kgo.ProduceResults{{Record: krs[1]}, {Record: krs[2]}, {Record: krs[0]}}
+	got := offsetsInOrder(krs, res)
+	if want := []int64{9, 10, 11}; !slices.Equal(got, want) {
+		t.Fatalf("offsets %v, want %v", got, want)
 	}
 }

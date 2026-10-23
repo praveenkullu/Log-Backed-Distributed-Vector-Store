@@ -283,6 +283,21 @@ it fills. Writing starts in week 2, with the implementation section written as e
   - Budget: F1 is 3 systems (+2 extra rebuild intervals) × 3 runs ≈ 15 runs ≈ 4–7 h; F4 and F5
     are a few configurations × 3 runs each. This fits the week-2–4 nights on one laptop with
     lever 2 (1k queries) already applied; levers 1 and 3 stay in reserve.
+- **Measured 2026-10-23 (Profile S, same laptop, 4 shards × RF 2, hash, after ADR-008):** the
+  system on the full runbook, 1k queries at every search step: **`T_run` = 7,025 s (117 min)**.
+  Writes take about 1 min in total. The 640 search steps take the rest: at about 11 s each,
+  sequential queries cost p50 8.8 ms, p99 23.6 ms and p999 28.3 ms. Latency grows with tombstones,
+  not with the live set: p50 is 2 ms at the start and 11 ms by step 841. Recall@10 averaged 1.0
+  (minimum 0.9993).
+  - Budget: at m = 1, F1's 3 system runs take about 6 h and F5's 4 shard counts × 3 runs take
+    about 24 h, which does not fit. **Lever 1 applies:** searching every 4th step brings `T_run`
+    to roughly 30 min, and the F5 grid to about 6 h. The search-step subset is recorded in each
+    manifest (`--search-every`). F1 keeps m = 1 for its 3 system runs, so it can be compared step by
+    step with the baselines.
+- **Tail-buffer check (§4.4), 2026-10-23:** during that run, admin `ClusterStatus` queue depth was
+  sampled every 5 s on all 8 replicas, 5,744 samples in all. It was 0 in every sample: the consumer
+  keeps up with the runbook's insert rate. **The tail buffer is dropped**, and F2 is
+  end-to-end lag (§4.4, risk 6).
 
 ---
 

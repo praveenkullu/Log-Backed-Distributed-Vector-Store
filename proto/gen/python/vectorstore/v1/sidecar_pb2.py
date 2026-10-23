@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cvectorstore/v1/sidecar.proto\x12\x0evectorstore.v1\"i\n\x10\x43onfigureRequest\x12\x0b\n\x03\x64im\x18\x01 \x01(\r\x12\x0e\n\x06metric\x18\x02 \x01(\t\x12\t\n\x01m\x18\x03 \x01(\r\x12\x17\n\x0f\x65\x66_construction\x18\x04 \x01(\r\x12\x14\n\x0cmax_elements\x18\x05 \x01(\x04\"(\n\x11\x43onfigureResponse\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\"^\n\x16SidecarAddBatchRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\x0b\n\x03ids\x18\x03 \x03(\x04\x12\x0f\n\x07vectors\x18\x04 \x01(\x0c\"\x19\n\x17SidecarAddBatchResponse\"N\n\x18SidecarMarkDeleteRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\n\n\x02id\x18\x03 \x01(\x04\"\x1b\n\x19SidecarMarkDeleteResponse\"k\n\x14SidecarSearchRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\r\n\x05query\x18\x03 \x01(\x0c\x12\t\n\x01k\x18\x04 \x01(\r\x12\x11\n\tef_search\x18\x05 \x01(\r\"7\n\x15SidecarSearchResponse\x12\x0b\n\x03ids\x18\x01 \x03(\x04\x12\x11\n\tdistances\x18\x02 \x03(\x02\"*\n\x13SidecarStatsRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\"W\n\x14SidecarStatsResponse\x12\x0c\n\x04live\x18\x01 \x01(\x04\x12\x12\n\ntombstoned\x18\x02 \x01(\x04\x12\x10\n\x08\x63\x61pacity\x18\x03 \x01(\x04\x12\x0b\n\x03\x64im\x18\x04 \x01(\r\":\n\x16SidecarSnapshotRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x0b\n\x03\x64ir\x18\x02 \x01(\t\"\x19\n\x17SidecarSnapshotResponse\"6\n\x12SidecarLoadRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x0b\n\x03\x64ir\x18\x02 \x01(\t\"\x15\n\x13SidecarLoadResponse2\xf9\x04\n\x0cIndexSidecar\x12P\n\tConfigure\x12 .vectorstore.v1.ConfigureRequest\x1a!.vectorstore.v1.ConfigureResponse\x12[\n\x08\x41\x64\x64\x42\x61tch\x12&.vectorstore.v1.SidecarAddBatchRequest\x1a\'.vectorstore.v1.SidecarAddBatchResponse\x12\x61\n\nMarkDelete\x12(.vectorstore.v1.SidecarMarkDeleteRequest\x1a).vectorstore.v1.SidecarMarkDeleteResponse\x12U\n\x06Search\x12$.vectorstore.v1.SidecarSearchRequest\x1a%.vectorstore.v1.SidecarSearchResponse\x12R\n\x05Stats\x12#.vectorstore.v1.SidecarStatsRequest\x1a$.vectorstore.v1.SidecarStatsResponse\x12[\n\x08Snapshot\x12&.vectorstore.v1.SidecarSnapshotRequest\x1a\'.vectorstore.v1.SidecarSnapshotResponse\x12O\n\x04Load\x12\".vectorstore.v1.SidecarLoadRequest\x1a#.vectorstore.v1.SidecarLoadResponseBOZMgithub.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cvectorstore/v1/sidecar.proto\x12\x0evectorstore.v1\"i\n\x10\x43onfigureRequest\x12\x0b\n\x03\x64im\x18\x01 \x01(\r\x12\x0e\n\x06metric\x18\x02 \x01(\t\x12\t\n\x01m\x18\x03 \x01(\r\x12\x17\n\x0f\x65\x66_construction\x18\x04 \x01(\r\x12\x14\n\x0cmax_elements\x18\x05 \x01(\x04\"(\n\x11\x43onfigureResponse\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\"^\n\x16SidecarAddBatchRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\x0b\n\x03ids\x18\x03 \x03(\x04\x12\x0f\n\x07vectors\x18\x04 \x01(\x0c\"\x19\n\x17SidecarAddBatchResponse\"N\n\x18SidecarMarkDeleteRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\n\n\x02id\x18\x03 \x01(\x04\"\x1b\n\x19SidecarMarkDeleteResponse\"k\n\x14SidecarSearchRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x11\n\tnamespace\x18\x02 \x01(\t\x12\r\n\x05query\x18\x03 \x01(\x0c\x12\t\n\x01k\x18\x04 \x01(\r\x12\x11\n\tef_search\x18\x05 \x01(\r\"7\n\x15SidecarSearchResponse\x12\x0b\n\x03ids\x18\x01 \x03(\x04\x12\x11\n\tdistances\x18\x02 \x03(\x02\"p\n\x18SidecarSearchManyRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x12\n\nnamespaces\x18\x02 \x03(\t\x12\r\n\x05query\x18\x03 \x01(\x0c\x12\t\n\x01k\x18\x04 \x01(\r\x12\x11\n\tef_search\x18\x05 \x01(\r\"S\n\x19SidecarSearchManyResponse\x12\x36\n\x07results\x18\x01 \x03(\x0b\x32%.vectorstore.v1.SidecarSearchResponse\"*\n\x13SidecarStatsRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\"W\n\x14SidecarStatsResponse\x12\x0c\n\x04live\x18\x01 \x01(\x04\x12\x12\n\ntombstoned\x18\x02 \x01(\x04\x12\x10\n\x08\x63\x61pacity\x18\x03 \x01(\x04\x12\x0b\n\x03\x64im\x18\x04 \x01(\r\":\n\x16SidecarSnapshotRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x0b\n\x03\x64ir\x18\x02 \x01(\t\"\x19\n\x17SidecarSnapshotResponse\"6\n\x12SidecarLoadRequest\x12\x13\n\x0binstance_id\x18\x01 \x01(\t\x12\x0b\n\x03\x64ir\x18\x02 \x01(\t\"\x15\n\x13SidecarLoadResponse2\xdc\x05\n\x0cIndexSidecar\x12P\n\tConfigure\x12 .vectorstore.v1.ConfigureRequest\x1a!.vectorstore.v1.ConfigureResponse\x12[\n\x08\x41\x64\x64\x42\x61tch\x12&.vectorstore.v1.SidecarAddBatchRequest\x1a\'.vectorstore.v1.SidecarAddBatchResponse\x12\x61\n\nMarkDelete\x12(.vectorstore.v1.SidecarMarkDeleteRequest\x1a).vectorstore.v1.SidecarMarkDeleteResponse\x12U\n\x06Search\x12$.vectorstore.v1.SidecarSearchRequest\x1a%.vectorstore.v1.SidecarSearchResponse\x12\x61\n\nSearchMany\x12(.vectorstore.v1.SidecarSearchManyRequest\x1a).vectorstore.v1.SidecarSearchManyResponse\x12R\n\x05Stats\x12#.vectorstore.v1.SidecarStatsRequest\x1a$.vectorstore.v1.SidecarStatsResponse\x12[\n\x08Snapshot\x12&.vectorstore.v1.SidecarSnapshotRequest\x1a\'.vectorstore.v1.SidecarSnapshotResponse\x12O\n\x04Load\x12\".vectorstore.v1.SidecarLoadRequest\x1a#.vectorstore.v1.SidecarLoadResponseBOZMgithub.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -48,18 +48,22 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SIDECARSEARCHREQUEST']._serialized_end=536
   _globals['_SIDECARSEARCHRESPONSE']._serialized_start=538
   _globals['_SIDECARSEARCHRESPONSE']._serialized_end=593
-  _globals['_SIDECARSTATSREQUEST']._serialized_start=595
-  _globals['_SIDECARSTATSREQUEST']._serialized_end=637
-  _globals['_SIDECARSTATSRESPONSE']._serialized_start=639
-  _globals['_SIDECARSTATSRESPONSE']._serialized_end=726
-  _globals['_SIDECARSNAPSHOTREQUEST']._serialized_start=728
-  _globals['_SIDECARSNAPSHOTREQUEST']._serialized_end=786
-  _globals['_SIDECARSNAPSHOTRESPONSE']._serialized_start=788
-  _globals['_SIDECARSNAPSHOTRESPONSE']._serialized_end=813
-  _globals['_SIDECARLOADREQUEST']._serialized_start=815
-  _globals['_SIDECARLOADREQUEST']._serialized_end=869
-  _globals['_SIDECARLOADRESPONSE']._serialized_start=871
-  _globals['_SIDECARLOADRESPONSE']._serialized_end=892
-  _globals['_INDEXSIDECAR']._serialized_start=895
-  _globals['_INDEXSIDECAR']._serialized_end=1528
+  _globals['_SIDECARSEARCHMANYREQUEST']._serialized_start=595
+  _globals['_SIDECARSEARCHMANYREQUEST']._serialized_end=707
+  _globals['_SIDECARSEARCHMANYRESPONSE']._serialized_start=709
+  _globals['_SIDECARSEARCHMANYRESPONSE']._serialized_end=792
+  _globals['_SIDECARSTATSREQUEST']._serialized_start=794
+  _globals['_SIDECARSTATSREQUEST']._serialized_end=836
+  _globals['_SIDECARSTATSRESPONSE']._serialized_start=838
+  _globals['_SIDECARSTATSRESPONSE']._serialized_end=925
+  _globals['_SIDECARSNAPSHOTREQUEST']._serialized_start=927
+  _globals['_SIDECARSNAPSHOTREQUEST']._serialized_end=985
+  _globals['_SIDECARSNAPSHOTRESPONSE']._serialized_start=987
+  _globals['_SIDECARSNAPSHOTRESPONSE']._serialized_end=1012
+  _globals['_SIDECARLOADREQUEST']._serialized_start=1014
+  _globals['_SIDECARLOADREQUEST']._serialized_end=1068
+  _globals['_SIDECARLOADRESPONSE']._serialized_start=1070
+  _globals['_SIDECARLOADRESPONSE']._serialized_end=1091
+  _globals['_INDEXSIDECAR']._serialized_start=1094
+  _globals['_INDEXSIDECAR']._serialized_end=1826
 # @@protoc_insertion_point(module_scope)

@@ -8,22 +8,30 @@ A two-person, nine-week course project (LTU MCS7033): a **log-backed distributed
 A durable append-only log (Redpanda) is the source of truth, and the sharded HNSW index is derived
 state rebuilt by replaying the log.
 
-**Status (2026-10-22), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
+**Status (2026-10-23), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
 - Done and tested with fakes: M0 contracts, M1 sidecar (`sidecar/`, `internal/index/sidecar`),
   M2 placement, M3 consumer + `cmd/producer`, M4 `cmd/shard`, M5 `cmd/router` + `cmd/admin`,
   M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines, M9 driver
   (`eval/driver.py`; f1/f5/smoke runbook, f2 probes, f3 recovery, f4 coverage sweep; tested
   against `fakerouter.py`), M10 faults (`eval/faults/`: noop, docker_local, docker_swarm, netem;
   docker_local + netem also verified on real throwaway containers).
-- Written, not yet run: M6 (`deploy/render.py`, Dockerfiles, `profiles/single`). The Docker
-  daemon is up as of 2026-10-22.
-- Next: M6 end-to-end (then time T_run, and close M10's last criterion: kill one replica →
-  coverage 1.0, kill both → coverage matches GT, via `driver.py --figure f4`), M11 plots,
-  M12 paper (required). `cloud_vm` backend only if Profile C is used.
-- ADRs 001–007 in `docs/adr/` amend the contracts (contract v1.3; ADR-006 adds optional per-query
-  recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`).
+- M6 Profile S runs end to end (2026-10-23): `make images`, `make up PROFILE=single`, smoke and a
+  full F1 run (`T_run` = 117 min, recall 1.0, p50/p99 8.8/23.6 ms; PROJECT_PLAN §7.3). Queue
+  depth stayed 0, so the tail buffer is dropped and F2 is end-to-end lag. M10's last criterion
+  was verified on the real stack with `scripts/fault-check.py` (kill one replica → coverage 1.0;
+  kill both → 0.75, recall 0.999 against covered-partition GT). Not yet done for M6: Swarm
+  (Profile L), `capacity.sh`, `preflight.sh`, cloud.
+- `driver.py --figure f3/f4` with `docker_local` needs the Docker socket inside the driver
+  container. Mounting it was denied, so it is pending the owner's decision; until then use
+  host-side faults (`scripts/fault-check.py`).
+- Next: M11 plots, M12 paper (required). F5 and system F1 campaigns use `--search-every 4`
+  (lever 1) except F1's 3 system runs. `cloud_vm` backend only if Profile C is used.
+- ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
+  per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
+  ADR-008 adds `IndexSidecar.SearchMany` and the optional `index.MultiSearcher`, which cut
+  router p50 from 11 to 3.4 ms.
 - F1 baseline campaign is in `results/` (git-ignored): single-node recall 0.983; rebuild
-  every 64/128/256 steps 0.828/0.717/0.321. T_run ≈ 14 min (PROJECT_PLAN §7.3).
+  every 64/128/256 steps 0.828/0.717/0.321. Baseline T_run ≈ 14 min, system T_run ≈ 117 min.
 - Workflow: finish one module, commit, then stop for the user to compact.
 
 Go module path: `github.com/praveenkullu/vectorstore`. Python tooling lives in `.venv`

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 
 	"github.com/praveenkullu/vectorstore/internal/consumer"
 	cfake "github.com/praveenkullu/vectorstore/internal/consumer/fake"
+	"github.com/praveenkullu/vectorstore/internal/index"
 	ifake "github.com/praveenkullu/vectorstore/internal/index/fake"
 	"github.com/praveenkullu/vectorstore/internal/placement"
 	pb "github.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1"
@@ -262,5 +264,48 @@ func TestHealthAndValidation(t *testing.T) {
 func TestListenAddress(t *testing.T) {
 	if a, err := listenAddress("shard-%d-r%d:50051", 3, 1); err != nil || a != ":50051" {
 		t.Fatalf("%q %v", a, err)
+	}
+}
+
+// multi wraps the fake index as an index.MultiSearcher and counts the calls.
+type multi struct {
+	index.Index
+	calls atomic.Int64
+}
+
+func (m *multi) SearchMany(ctx context.Context, names []string, q []float32, k, ef int) ([][]index.Neighbor, error) {
+	m.calls.Add(1)
+	out := make([][]index.Neighbor, len(names))
+	for i, n := range names {
+		var err error
+		if out[i], err = m.Index.Search(ctx, n, q, k, ef); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+func TestSearchUsesMultiSearcher(t *testing.T) {
+	h := newHarness(t)
+	h.insert(t, 0, 1, []float32{0, 0, 0, 0})
+	h.insert(t, 2, 2, []float32{1, 0, 0, 0})
+	h.waitApplied(t, 0, 0)
+	h.waitApplied(t, 2, 0)
+	req := &pb.ShardSearchRequest{Query: []float32{0.9, 0, 0, 0}, K: 2}
+	want, err := h.search(t, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &multi{Index: h.srv.idx}
+	h.srv.idx = m
+	got, err := h.search(t, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.calls.Load() != 1 {
+		t.Fatalf("one SearchMany call per shard search, got %d", m.calls.Load())
+	}
+	if !proto.Equal(got, want) {
+		t.Fatalf("SearchMany path %v, per-partition path %v", got, want)
 	}
 }

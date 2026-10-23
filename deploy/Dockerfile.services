@@ -1,5 +1,5 @@
 # Go services: shard, router, producer, admin. Build from the repository root:
-#   docker build -f deploy/Dockerfile.go -t vectorstore/go:dev .
+#   docker build -f deploy/Dockerfile.services -t vectorstore/go:dev .
 FROM golang:1.26-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./

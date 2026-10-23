@@ -81,6 +81,16 @@ class Servicer(pb_grpc.IndexSidecarServicer):
                                       request.k, request.ef_search)
         return pb.SidecarSearchResponse(ids=ids.tolist(), distances=dists.tolist())
 
+    def SearchMany(self, request, context):
+        store = self._get(request.instance_id, context)
+        query = np.frombuffer(request.query, dtype="<f4")
+        out = pb.SidecarSearchManyResponse()
+        with _errors(context):
+            for ns in request.namespaces:
+                ids, dists = store.search(ns, query, request.k, request.ef_search)
+                out.results.add(ids=ids.tolist(), distances=dists.tolist())
+        return out
+
     def Stats(self, request, context):
         s = self._get(request.instance_id, context).stats()
         return pb.SidecarStatsResponse(live=s["live"], tombstoned=s["tombstoned"],

@@ -31,6 +31,12 @@ type Index interface {
 	Close() error
 }
 
+// MultiSearcher is optional: Search over several namespaces in one call, one result list per
+// namespace in the same order. The shard uses it when the index has it (ADR-008).
+type MultiSearcher interface {
+	SearchMany(ctx context.Context, namespaces []string, query []float32, k int, efSearch int) ([][]Neighbor, error)
+}
+
 type Neighbor struct {
 	ID       uint64
 	Distance float32

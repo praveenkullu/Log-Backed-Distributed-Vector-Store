@@ -475,6 +475,129 @@ func (x *SidecarSearchResponse) GetDistances() []float32 {
 	return nil
 }
 
+// One query against several namespaces (a shard's partitions, ADR-003) in one call. Per-call
+// overhead in the Python server, not the search, dominated a 16-partition shard query (ADR-008).
+type SidecarSearchManyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Namespaces    []string               `protobuf:"bytes,2,rep,name=namespaces,proto3" json:"namespaces,omitempty"`
+	Query         []byte                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	K             uint32                 `protobuf:"varint,4,opt,name=k,proto3" json:"k,omitempty"`
+	EfSearch      uint32                 `protobuf:"varint,5,opt,name=ef_search,json=efSearch,proto3" json:"ef_search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SidecarSearchManyRequest) Reset() {
+	*x = SidecarSearchManyRequest{}
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SidecarSearchManyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SidecarSearchManyRequest) ProtoMessage() {}
+
+func (x *SidecarSearchManyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SidecarSearchManyRequest.ProtoReflect.Descriptor instead.
+func (*SidecarSearchManyRequest) Descriptor() ([]byte, []int) {
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SidecarSearchManyRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *SidecarSearchManyRequest) GetNamespaces() []string {
+	if x != nil {
+		return x.Namespaces
+	}
+	return nil
+}
+
+func (x *SidecarSearchManyRequest) GetQuery() []byte {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+func (x *SidecarSearchManyRequest) GetK() uint32 {
+	if x != nil {
+		return x.K
+	}
+	return 0
+}
+
+func (x *SidecarSearchManyRequest) GetEfSearch() uint32 {
+	if x != nil {
+		return x.EfSearch
+	}
+	return 0
+}
+
+// One result per namespace, in request order.
+type SidecarSearchManyResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Results       []*SidecarSearchResponse `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SidecarSearchManyResponse) Reset() {
+	*x = SidecarSearchManyResponse{}
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SidecarSearchManyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SidecarSearchManyResponse) ProtoMessage() {}
+
+func (x *SidecarSearchManyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SidecarSearchManyResponse.ProtoReflect.Descriptor instead.
+func (*SidecarSearchManyResponse) Descriptor() ([]byte, []int) {
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SidecarSearchManyResponse) GetResults() []*SidecarSearchResponse {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
 type SidecarStatsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
@@ -484,7 +607,7 @@ type SidecarStatsRequest struct {
 
 func (x *SidecarStatsRequest) Reset() {
 	*x = SidecarStatsRequest{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[8]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +619,7 @@ func (x *SidecarStatsRequest) String() string {
 func (*SidecarStatsRequest) ProtoMessage() {}
 
 func (x *SidecarStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[8]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +632,7 @@ func (x *SidecarStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarStatsRequest.ProtoReflect.Descriptor instead.
 func (*SidecarStatsRequest) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{8}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SidecarStatsRequest) GetInstanceId() string {
@@ -531,7 +654,7 @@ type SidecarStatsResponse struct {
 
 func (x *SidecarStatsResponse) Reset() {
 	*x = SidecarStatsResponse{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[9]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -543,7 +666,7 @@ func (x *SidecarStatsResponse) String() string {
 func (*SidecarStatsResponse) ProtoMessage() {}
 
 func (x *SidecarStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[9]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -556,7 +679,7 @@ func (x *SidecarStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarStatsResponse.ProtoReflect.Descriptor instead.
 func (*SidecarStatsResponse) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{9}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SidecarStatsResponse) GetLive() uint64 {
@@ -598,7 +721,7 @@ type SidecarSnapshotRequest struct {
 
 func (x *SidecarSnapshotRequest) Reset() {
 	*x = SidecarSnapshotRequest{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[10]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +733,7 @@ func (x *SidecarSnapshotRequest) String() string {
 func (*SidecarSnapshotRequest) ProtoMessage() {}
 
 func (x *SidecarSnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[10]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +746,7 @@ func (x *SidecarSnapshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*SidecarSnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{10}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SidecarSnapshotRequest) GetInstanceId() string {
@@ -648,7 +771,7 @@ type SidecarSnapshotResponse struct {
 
 func (x *SidecarSnapshotResponse) Reset() {
 	*x = SidecarSnapshotResponse{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[11]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -660,7 +783,7 @@ func (x *SidecarSnapshotResponse) String() string {
 func (*SidecarSnapshotResponse) ProtoMessage() {}
 
 func (x *SidecarSnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[11]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -673,7 +796,7 @@ func (x *SidecarSnapshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*SidecarSnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{11}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{13}
 }
 
 type SidecarLoadRequest struct {
@@ -686,7 +809,7 @@ type SidecarLoadRequest struct {
 
 func (x *SidecarLoadRequest) Reset() {
 	*x = SidecarLoadRequest{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[12]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +821,7 @@ func (x *SidecarLoadRequest) String() string {
 func (*SidecarLoadRequest) ProtoMessage() {}
 
 func (x *SidecarLoadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[12]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +834,7 @@ func (x *SidecarLoadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarLoadRequest.ProtoReflect.Descriptor instead.
 func (*SidecarLoadRequest) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{12}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SidecarLoadRequest) GetInstanceId() string {
@@ -736,7 +859,7 @@ type SidecarLoadResponse struct {
 
 func (x *SidecarLoadResponse) Reset() {
 	*x = SidecarLoadResponse{}
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[13]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +871,7 @@ func (x *SidecarLoadResponse) String() string {
 func (*SidecarLoadResponse) ProtoMessage() {}
 
 func (x *SidecarLoadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[13]
+	mi := &file_vectorstore_v1_sidecar_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +884,7 @@ func (x *SidecarLoadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SidecarLoadResponse.ProtoReflect.Descriptor instead.
 func (*SidecarLoadResponse) Descriptor() ([]byte, []int) {
-	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{13}
+	return file_vectorstore_v1_sidecar_proto_rawDescGZIP(), []int{15}
 }
 
 var File_vectorstore_v1_sidecar_proto protoreflect.FileDescriptor
@@ -800,7 +923,18 @@ const file_vectorstore_v1_sidecar_proto_rawDesc = "" +
 	"\tef_search\x18\x05 \x01(\rR\befSearch\"G\n" +
 	"\x15SidecarSearchResponse\x12\x10\n" +
 	"\x03ids\x18\x01 \x03(\x04R\x03ids\x12\x1c\n" +
-	"\tdistances\x18\x02 \x03(\x02R\tdistances\"6\n" +
+	"\tdistances\x18\x02 \x03(\x02R\tdistances\"\x9c\x01\n" +
+	"\x18SidecarSearchManyRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x1e\n" +
+	"\n" +
+	"namespaces\x18\x02 \x03(\tR\n" +
+	"namespaces\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\fR\x05query\x12\f\n" +
+	"\x01k\x18\x04 \x01(\rR\x01k\x12\x1b\n" +
+	"\tef_search\x18\x05 \x01(\rR\befSearch\"\\\n" +
+	"\x19SidecarSearchManyResponse\x12?\n" +
+	"\aresults\x18\x01 \x03(\v2%.vectorstore.v1.SidecarSearchResponseR\aresults\"6\n" +
 	"\x13SidecarStatsRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"x\n" +
@@ -820,13 +954,15 @@ const file_vectorstore_v1_sidecar_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x10\n" +
 	"\x03dir\x18\x02 \x01(\tR\x03dir\"\x15\n" +
-	"\x13SidecarLoadResponse2\xf9\x04\n" +
+	"\x13SidecarLoadResponse2\xdc\x05\n" +
 	"\fIndexSidecar\x12P\n" +
 	"\tConfigure\x12 .vectorstore.v1.ConfigureRequest\x1a!.vectorstore.v1.ConfigureResponse\x12[\n" +
 	"\bAddBatch\x12&.vectorstore.v1.SidecarAddBatchRequest\x1a'.vectorstore.v1.SidecarAddBatchResponse\x12a\n" +
 	"\n" +
 	"MarkDelete\x12(.vectorstore.v1.SidecarMarkDeleteRequest\x1a).vectorstore.v1.SidecarMarkDeleteResponse\x12U\n" +
-	"\x06Search\x12$.vectorstore.v1.SidecarSearchRequest\x1a%.vectorstore.v1.SidecarSearchResponse\x12R\n" +
+	"\x06Search\x12$.vectorstore.v1.SidecarSearchRequest\x1a%.vectorstore.v1.SidecarSearchResponse\x12a\n" +
+	"\n" +
+	"SearchMany\x12(.vectorstore.v1.SidecarSearchManyRequest\x1a).vectorstore.v1.SidecarSearchManyResponse\x12R\n" +
 	"\x05Stats\x12#.vectorstore.v1.SidecarStatsRequest\x1a$.vectorstore.v1.SidecarStatsResponse\x12[\n" +
 	"\bSnapshot\x12&.vectorstore.v1.SidecarSnapshotRequest\x1a'.vectorstore.v1.SidecarSnapshotResponse\x12O\n" +
 	"\x04Load\x12\".vectorstore.v1.SidecarLoadRequest\x1a#.vectorstore.v1.SidecarLoadResponseBOZMgithub.com/praveenkullu/vectorstore/proto/gen/go/vectorstore/v1;vectorstorev1b\x06proto3"
@@ -843,7 +979,7 @@ func file_vectorstore_v1_sidecar_proto_rawDescGZIP() []byte {
 	return file_vectorstore_v1_sidecar_proto_rawDescData
 }
 
-var file_vectorstore_v1_sidecar_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_vectorstore_v1_sidecar_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_vectorstore_v1_sidecar_proto_goTypes = []any{
 	(*ConfigureRequest)(nil),          // 0: vectorstore.v1.ConfigureRequest
 	(*ConfigureResponse)(nil),         // 1: vectorstore.v1.ConfigureResponse
@@ -853,33 +989,38 @@ var file_vectorstore_v1_sidecar_proto_goTypes = []any{
 	(*SidecarMarkDeleteResponse)(nil), // 5: vectorstore.v1.SidecarMarkDeleteResponse
 	(*SidecarSearchRequest)(nil),      // 6: vectorstore.v1.SidecarSearchRequest
 	(*SidecarSearchResponse)(nil),     // 7: vectorstore.v1.SidecarSearchResponse
-	(*SidecarStatsRequest)(nil),       // 8: vectorstore.v1.SidecarStatsRequest
-	(*SidecarStatsResponse)(nil),      // 9: vectorstore.v1.SidecarStatsResponse
-	(*SidecarSnapshotRequest)(nil),    // 10: vectorstore.v1.SidecarSnapshotRequest
-	(*SidecarSnapshotResponse)(nil),   // 11: vectorstore.v1.SidecarSnapshotResponse
-	(*SidecarLoadRequest)(nil),        // 12: vectorstore.v1.SidecarLoadRequest
-	(*SidecarLoadResponse)(nil),       // 13: vectorstore.v1.SidecarLoadResponse
+	(*SidecarSearchManyRequest)(nil),  // 8: vectorstore.v1.SidecarSearchManyRequest
+	(*SidecarSearchManyResponse)(nil), // 9: vectorstore.v1.SidecarSearchManyResponse
+	(*SidecarStatsRequest)(nil),       // 10: vectorstore.v1.SidecarStatsRequest
+	(*SidecarStatsResponse)(nil),      // 11: vectorstore.v1.SidecarStatsResponse
+	(*SidecarSnapshotRequest)(nil),    // 12: vectorstore.v1.SidecarSnapshotRequest
+	(*SidecarSnapshotResponse)(nil),   // 13: vectorstore.v1.SidecarSnapshotResponse
+	(*SidecarLoadRequest)(nil),        // 14: vectorstore.v1.SidecarLoadRequest
+	(*SidecarLoadResponse)(nil),       // 15: vectorstore.v1.SidecarLoadResponse
 }
 var file_vectorstore_v1_sidecar_proto_depIdxs = []int32{
-	0,  // 0: vectorstore.v1.IndexSidecar.Configure:input_type -> vectorstore.v1.ConfigureRequest
-	2,  // 1: vectorstore.v1.IndexSidecar.AddBatch:input_type -> vectorstore.v1.SidecarAddBatchRequest
-	4,  // 2: vectorstore.v1.IndexSidecar.MarkDelete:input_type -> vectorstore.v1.SidecarMarkDeleteRequest
-	6,  // 3: vectorstore.v1.IndexSidecar.Search:input_type -> vectorstore.v1.SidecarSearchRequest
-	8,  // 4: vectorstore.v1.IndexSidecar.Stats:input_type -> vectorstore.v1.SidecarStatsRequest
-	10, // 5: vectorstore.v1.IndexSidecar.Snapshot:input_type -> vectorstore.v1.SidecarSnapshotRequest
-	12, // 6: vectorstore.v1.IndexSidecar.Load:input_type -> vectorstore.v1.SidecarLoadRequest
-	1,  // 7: vectorstore.v1.IndexSidecar.Configure:output_type -> vectorstore.v1.ConfigureResponse
-	3,  // 8: vectorstore.v1.IndexSidecar.AddBatch:output_type -> vectorstore.v1.SidecarAddBatchResponse
-	5,  // 9: vectorstore.v1.IndexSidecar.MarkDelete:output_type -> vectorstore.v1.SidecarMarkDeleteResponse
-	7,  // 10: vectorstore.v1.IndexSidecar.Search:output_type -> vectorstore.v1.SidecarSearchResponse
-	9,  // 11: vectorstore.v1.IndexSidecar.Stats:output_type -> vectorstore.v1.SidecarStatsResponse
-	11, // 12: vectorstore.v1.IndexSidecar.Snapshot:output_type -> vectorstore.v1.SidecarSnapshotResponse
-	13, // 13: vectorstore.v1.IndexSidecar.Load:output_type -> vectorstore.v1.SidecarLoadResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	7,  // 0: vectorstore.v1.SidecarSearchManyResponse.results:type_name -> vectorstore.v1.SidecarSearchResponse
+	0,  // 1: vectorstore.v1.IndexSidecar.Configure:input_type -> vectorstore.v1.ConfigureRequest
+	2,  // 2: vectorstore.v1.IndexSidecar.AddBatch:input_type -> vectorstore.v1.SidecarAddBatchRequest
+	4,  // 3: vectorstore.v1.IndexSidecar.MarkDelete:input_type -> vectorstore.v1.SidecarMarkDeleteRequest
+	6,  // 4: vectorstore.v1.IndexSidecar.Search:input_type -> vectorstore.v1.SidecarSearchRequest
+	8,  // 5: vectorstore.v1.IndexSidecar.SearchMany:input_type -> vectorstore.v1.SidecarSearchManyRequest
+	10, // 6: vectorstore.v1.IndexSidecar.Stats:input_type -> vectorstore.v1.SidecarStatsRequest
+	12, // 7: vectorstore.v1.IndexSidecar.Snapshot:input_type -> vectorstore.v1.SidecarSnapshotRequest
+	14, // 8: vectorstore.v1.IndexSidecar.Load:input_type -> vectorstore.v1.SidecarLoadRequest
+	1,  // 9: vectorstore.v1.IndexSidecar.Configure:output_type -> vectorstore.v1.ConfigureResponse
+	3,  // 10: vectorstore.v1.IndexSidecar.AddBatch:output_type -> vectorstore.v1.SidecarAddBatchResponse
+	5,  // 11: vectorstore.v1.IndexSidecar.MarkDelete:output_type -> vectorstore.v1.SidecarMarkDeleteResponse
+	7,  // 12: vectorstore.v1.IndexSidecar.Search:output_type -> vectorstore.v1.SidecarSearchResponse
+	9,  // 13: vectorstore.v1.IndexSidecar.SearchMany:output_type -> vectorstore.v1.SidecarSearchManyResponse
+	11, // 14: vectorstore.v1.IndexSidecar.Stats:output_type -> vectorstore.v1.SidecarStatsResponse
+	13, // 15: vectorstore.v1.IndexSidecar.Snapshot:output_type -> vectorstore.v1.SidecarSnapshotResponse
+	15, // 16: vectorstore.v1.IndexSidecar.Load:output_type -> vectorstore.v1.SidecarLoadResponse
+	9,  // [9:17] is the sub-list for method output_type
+	1,  // [1:9] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_vectorstore_v1_sidecar_proto_init() }
@@ -893,7 +1034,7 @@ func file_vectorstore_v1_sidecar_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vectorstore_v1_sidecar_proto_rawDesc), len(file_vectorstore_v1_sidecar_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
