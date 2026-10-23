@@ -121,8 +121,8 @@ All timestamps come from **one clock, the driver's** (PROJECT_PLAN §5 rule 3).
 | `t_us` | int | Driver monotonic |
 | `kind` | string | `kill` \| `restart` \| `pause` \| `partition` \| `delay` \| `move_partition` \| `note` |
 | `target` | string | Service name, or `a<->b` for a partition |
-| `params` | object | Backend-specific, e.g. `{"ms": 50}` or `{"partition": 17, "from": "shard-0", "to": "shard-3"}` |
-| `backend` | string | `docker_local` \| `docker_swarm` \| `netem` |
+| `params` | object | Always has `action`, the M10 method that emitted it (ADR-007); otherwise backend-specific, e.g. `{"ms": 50}` or `{"partition": 17, "from": "shard-0", "to": "shard-3"}` |
+| `backend` | string | `docker_local` \| `docker_swarm` \| `netem` \| `noop` (ADR-007: `noop` is a harness test, never a reported fault) |
 
 M10 emits these; M11 draws them as annotations on F3, F4 and F6.
 

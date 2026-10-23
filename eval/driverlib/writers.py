@@ -53,7 +53,7 @@ ENUMS = {
     ("steps.jsonl", "placement_mode"): {"hash", "centroid", "none"},
     ("recovery.jsonl", "mode"): {"full_replay", "checkpoint_tail"},
     ("events.jsonl", "kind"): {"kill", "restart", "pause", "partition", "delay", "move_partition", "note"},
-    ("events.jsonl", "backend"): {"docker_local", "docker_swarm", "netem"},
+    ("events.jsonl", "backend"): {"docker_local", "docker_swarm", "netem", "noop"}  # noop: ADR-007,
 }
 
 MANIFEST: dict[str, tuple[str, bool]] = {

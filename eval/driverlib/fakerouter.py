@@ -1,4 +1,4 @@
-"""In-process fake of the cluster's client surface: Router, Admin, and Shard.AppliedOffset over
+"""In-process fake of the cluster's client surface: Router, Admin, and Shard (AppliedOffset, Search) over
 real gRPC, plus a producer that speaks cmd/producer's JSON-lines protocol (M9's main test tool).
 
 Behind it is an exact brute-force index fed by an in-memory log, so recall is meaningful. Knobs:
@@ -8,6 +8,8 @@ Behind it is an exact brute-force index fed by an in-memory log, so recall is me
     latency_s       added to every Search
     down_shards     shard indexes that do not answer: their partitions are missing, coverage drops
     errors          grpc.StatusCode values raised by the next Search calls, in order
+    replica_down    the Shard service answers UNAVAILABLE (a killed replica, F3)
+    lose_index(r)   the index is lost and the log replays from 0 at r records/s (F3 recovery)
 
     with FakeCluster(base, partitions=8, shards=2) as fc:
         router = client.Router(fc.addr, 5.0)
@@ -41,6 +43,7 @@ class FakeCluster:
         self.search_lag_s = 0.0
         self.latency_s = 0.0
         self.down_shards: set[int] = set()
+        self.replica_down = False   # the fake replica (Shard service) refuses every call
         self.errors: deque[grpc.StatusCode] = deque()
         self.searches = 0
 
@@ -110,12 +113,28 @@ class FakeCluster:
         with self._mu:
             return list(self._applied)
 
-    def search(self, ns: str, query: np.ndarray, k: int) -> tuple[list[tuple[int, float, int]], list[int]]:
-        """Exact top-k over the reachable partitions; returns (neighbours, missing partitions)."""
+    def lose_index(self, replay_per_s: float) -> None:
+        """A replica lost its index and replays the whole log from offset 0 at replay_per_s
+        records/s (F3's full_replay, in the fake). Records keep their order."""
+        with self._mu:
+            now = time.monotonic()
+            order = sorted((t[0], p, o) for p, log in enumerate(self._log) for o, t in enumerate(log))
+            for k, (_, p, o) in enumerate(order):
+                t = now + (k + 1) / replay_per_s
+                self._log[p][o] = (t, t) + self._log[p][o][2:]
+            self._applied = [0] * self.partitions
+            self._visible = [0] * self.partitions
+            self._index.clear()
+
+    def search(self, ns: str, query: np.ndarray, k: int,
+               only: set[int] | None = None) -> tuple[list[tuple[int, float, int]], list[int]]:
+        """Exact top-k over the reachable partitions (or just `only`); returns (neighbours,
+        missing partitions)."""
         self._advance()
         missing = [p for p in range(self.partitions) if self.shard_of(p) in self.down_shards]
         with self._mu:
-            items = [(i, v, p) for i, (v, p) in self._index.get(ns, {}).items() if p not in missing]
+            items = [(i, v, p) for i, (v, p) in self._index.get(ns, {}).items()
+                     if (p in only if only is not None else p not in missing)]
         if not items:
             return [], missing
         vecs = np.stack([v for _, v, _ in items])
@@ -196,7 +215,9 @@ class _Admin(admin_pb2_grpc.AdminServicer):
 
     def GetPlacementMap(self, req, ctx):
         fc = self.fc
-        return admin_pb2.PlacementMap(version=1, mode=fc.mode,
+        cents = [] if fc.placer.centroids is None else [
+            admin_pb2.Centroid(partition=p, values=c) for p, c in enumerate(fc.placer.centroids)]
+        return admin_pb2.PlacementMap(version=1, mode=fc.mode, centroids=cents,
                                       partition_to_shard={p: f"shard-{fc.shard_of(p)}" for p in range(fc.partitions)})
 
     def ClusterStatus(self, req, ctx):
@@ -220,6 +241,17 @@ class _Shard(shard_pb2_grpc.ShardServicer):
         self.fc = fc
 
     def AppliedOffset(self, req, ctx):
+        if self.fc.replica_down:
+            ctx.abort(grpc.StatusCode.UNAVAILABLE, "fake replica down")
         applied = self.fc.applied()
         return shard_pb2.AppliedOffsetResponse(offset_by_partition=dict(enumerate(applied)),
                                                min_applied_offset=min(applied), placement_map_version=1)
+
+    def Search(self, req, ctx):
+        if self.fc.replica_down:
+            ctx.abort(grpc.StatusCode.UNAVAILABLE, "fake replica down")
+        neigh, _ = self.fc.search(req.namespace, np.asarray(req.query, dtype=np.float32), req.k,
+                                  only=set(req.partitions))
+        return shard_pb2.ShardSearchResponse(
+            neighbors=[common_pb2.Neighbor(id=i, distance=d, partition=p) for i, d, p in neigh],
+            partitions_searched=sorted(req.partitions))

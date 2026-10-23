@@ -12,13 +12,16 @@ state rebuilt by replaying the log.
 - Done and tested with fakes: M0 contracts, M1 sidecar (`sidecar/`, `internal/index/sidecar`),
   M2 placement, M3 consumer + `cmd/producer`, M4 `cmd/shard`, M5 `cmd/router` + `cmd/admin`,
   M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines, M9 driver
-  (`eval/driver.py`; f1/f4/f5/smoke runbook, f2 probes; tested against `fakerouter.py`).
-- Written, not yet run: M6 (`deploy/render.py`, Dockerfiles, `profiles/single`): **Docker
-  daemon is not running**; the user must `sudo systemctl start docker`.
-- Next: M10 faults (then wire F3/F4 into the driver with `recovery.py`), M11 plots, M6
-  end-to-end (then time T_run on the system), M12 paper (required).
-- ADRs 001–006 in `docs/adr/` amend the contracts (contract v1.3; ADR-006 adds optional per-query
-  recall to `latency.jsonl`).
+  (`eval/driver.py`; f1/f5/smoke runbook, f2 probes, f3 recovery, f4 coverage sweep; tested
+  against `fakerouter.py`), M10 faults (`eval/faults/`: noop, docker_local, docker_swarm, netem;
+  docker_local + netem also verified on real throwaway containers).
+- Written, not yet run: M6 (`deploy/render.py`, Dockerfiles, `profiles/single`). The Docker
+  daemon is up as of 2026-10-22.
+- Next: M6 end-to-end (then time T_run, and close M10's last criterion: kill one replica →
+  coverage 1.0, kill both → coverage matches GT, via `driver.py --figure f4`), M11 plots,
+  M12 paper (required). `cloud_vm` backend only if Profile C is used.
+- ADRs 001–007 in `docs/adr/` amend the contracts (contract v1.3; ADR-006 adds optional per-query
+  recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`).
 - F1 baseline campaign is in `results/` (git-ignored): single-node recall 0.983; rebuild
   every 64/128/256 steps 0.828/0.717/0.321. T_run ≈ 14 min (PROJECT_PLAN §7.3).
 - Workflow: finish one module, commit, then stop for the user to compact.

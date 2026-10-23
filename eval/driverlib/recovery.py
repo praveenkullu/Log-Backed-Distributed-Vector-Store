@@ -26,19 +26,15 @@ from .writers import RunWriter
 
 
 def exact_gt(live_ids: np.ndarray, vecs: np.ndarray, queries: np.ndarray, k: int = K) -> np.ndarray:
-    """Exact L2 top-k ids of live_ids for each query, padded with -1 (M7's ground-truth format)."""
-    out = np.full((len(queries), k), -1, dtype=np.int64)
-    if len(live_ids) == 0:
-        return out
-    v = vecs.astype(np.float32)
-    vn = (v.astype(np.float64) ** 2).sum(1)
-    for qi, q in enumerate(queries.astype(np.float64)):
-        d = vn - 2 * (v @ q) + (q * q).sum()
-        n = min(k, len(d))
-        top = np.argpartition(d, n - 1)[:n]
-        top = top[np.lexsort((live_ids[top], d[top]))]
-        out[qi, :n] = live_ids[top]
-    return out
+    """Exact L2 top-k ids of live_ids for each query, padded with -1: M7's ground truth, computed
+    the way M7 computes it (FAISS IndexFlatL2), so the two never disagree on ties."""
+    import faiss
+
+    index = faiss.IndexIDMap(faiss.IndexFlatL2(queries.shape[1]))
+    if len(live_ids):
+        index.add_with_ids(np.ascontiguousarray(vecs, dtype=np.float32), np.asarray(live_ids, dtype=np.int64))
+    _, nn = index.search(np.ascontiguousarray(queries, dtype=np.float32), k)
+    return nn.astype(np.int64)
 
 
 class ReplicaRecall:
