@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import json
 import os
 import platform
+import re
 import socket
 import subprocess
 import time
@@ -85,3 +87,43 @@ def sha256_file(path: str) -> str:
 def runbook_info(path: str) -> dict:
     return {"path": os.path.relpath(path, ROOT) if path.startswith(ROOT) else path,
             "sha256": sha256_file(path), "steps": sum(1 for _ in open(path))}
+
+
+def resolved_config(environ: dict[str, str] | None = None) -> dict[str, str]:
+    """Every Contract 3 key -> value: the M00 table's default, overridden by the environment the
+    driver shares with the services (the profile's env file). An unknown VS_* key is an error,
+    as it is in internal/config: a typo must not silently fall back to a default."""
+    environ = os.environ if environ is None else environ
+    text = open(os.path.join(ROOT, "docs", "modules", "M00-contracts.md")).read()
+    out = {}
+    for key, cell in re.findall(r"^\| `(VS_[A-Z_]+)` \| (.*?) \|", text, flags=re.M):
+        m = re.fullmatch(r"`([^`]*)`", cell.strip())
+        out[key] = m.group(1) if m else ""
+    unknown = sorted(k for k in environ if k.startswith("VS_") and k not in out)
+    if unknown:
+        raise ValueError(f"unknown config keys {unknown}")
+    out.update({k: v for k, v in environ.items() if k in out})
+    return out
+
+
+def network_baseline(host: str, iperf3: bool = False) -> dict:
+    """{rtt_p50_ms, rtt_p99_ms, iperf3_mbps, link} from the driver to host (Profiles L and C).
+    Measurements that cannot be taken are null, never zero."""
+    rtts = []
+    try:
+        out = subprocess.run(["ping", "-c", "50", "-i", "0.2", host], capture_output=True, text=True, timeout=60).stdout
+        rtts = sorted(float(x) for x in re.findall(r"time=([\d.]+) ms", out))
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    mbps = None
+    if iperf3:
+        try:
+            out = subprocess.run(["iperf3", "-c", host, "-t", "5", "-J"], capture_output=True, text=True, timeout=30)
+            mbps = json.loads(out.stdout)["end"]["sum_received"]["bits_per_second"] / 1e6
+        except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+            pass
+
+    def pct(q: float) -> float | None:
+        return rtts[min(len(rtts) - 1, int(q * len(rtts)))] if rtts else None
+
+    return {"rtt_p50_ms": pct(0.5), "rtt_p99_ms": pct(0.99), "iperf3_mbps": mbps, "link": f"driver->{host}"}

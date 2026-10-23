@@ -11,12 +11,14 @@ state rebuilt by replaying the log.
 **Status (2026-10-22), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
 - Done and tested with fakes: M0 contracts, M1 sidecar (`sidecar/`, `internal/index/sidecar`),
   M2 placement, M3 consumer + `cmd/producer`, M4 `cmd/shard`, M5 `cmd/router` + `cmd/admin`,
-  M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines.
+  M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines, M9 driver
+  (`eval/driver.py`; f1/f4/f5/smoke runbook, f2 probes; tested against `fakerouter.py`).
 - Written, not yet run: M6 (`deploy/render.py`, Dockerfiles, `profiles/single`): **Docker
   daemon is not running**; the user must `sudo systemctl start docker`.
-- Next: M9 driver (`eval/driver.py`, `eval/driverlib/` — `writers.py` and `manifest.py` exist),
-  then M10 faults, M11 plots, M6 end-to-end, M12 paper (required).
-- ADRs 001–005 in `docs/adr/` amend the contracts (contract v1.3); read them before M9.
+- Next: M10 faults (then wire F3/F4 into the driver with `recovery.py`), M11 plots, M6
+  end-to-end (then time T_run on the system), M12 paper (required).
+- ADRs 001–006 in `docs/adr/` amend the contracts (contract v1.3; ADR-006 adds optional per-query
+  recall to `latency.jsonl`).
 - F1 baseline campaign is in `results/` (git-ignored): single-node recall 0.983; rebuild
   every 64/128/256 steps 0.828/0.717/0.321. T_run ≈ 14 min (PROJECT_PLAN §7.3).
 - Workflow: finish one module, commit, then stop for the user to compact.

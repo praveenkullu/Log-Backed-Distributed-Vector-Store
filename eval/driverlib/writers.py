@@ -42,6 +42,11 @@ SCHEMA: dict[str, dict[str, tuple[str, bool]]] = {
     },
 }
 
+# file -> {field: (type, nullable)} that a record may omit (readers treat a missing field as null)
+OPTIONAL: dict[str, dict[str, tuple[str, bool]]] = {
+    "latency.jsonl": {"recall_at_10": (FLOAT, True)},  # ADR-006: per-query recall, for F4
+}
+
 ENUMS = {
     ("steps.jsonl", "op"): {"insert", "delete", "search"},
     # "none" is for baselines, which have no placement (M8 brief, ADR-005).
@@ -87,11 +92,11 @@ def _check(value: Any, typ: str, nullable: bool, where: str) -> None:
 
 
 def validate_record(fname: str, rec: dict, where: str) -> None:
-    fields = SCHEMA[fname]
-    extra, missing = set(rec) - set(fields), set(fields) - set(rec)
+    fields, optional = SCHEMA[fname], OPTIONAL.get(fname, {})
+    extra, missing = set(rec) - set(fields) - set(optional), set(fields) - set(rec)
     if extra or missing:
         raise SchemaError(f"{where}: unknown fields {sorted(extra)}, missing fields {sorted(missing)}")
-    for k, (typ, nullable) in fields.items():
+    for k, (typ, nullable) in [*fields.items(), *((k, v) for k, v in optional.items() if k in rec)]:
         _check(rec[k], typ, nullable, f"{where}.{k}")
         allowed = ENUMS.get((fname, k))
         if allowed is not None and rec[k] not in allowed:

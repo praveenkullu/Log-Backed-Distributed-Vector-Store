@@ -78,6 +78,7 @@ A search step skipped by the runtime levers is written with `n = 0` and `recall_
 | `shards_touched` | int | For F5 fan-out cost |
 | `coverage` | float | Per-query coverage |
 | `degraded` | bool | True if the response was degraded |
+| `recall_at_10` | float \| null | *Optional (ADR-006).* This query's recall@10; null when its ground truth is empty. Missing in older runs = null |
 
 Percentiles (p50/p99/p999) are computed by the plot scripts from this file. The driver never
 pre-aggregates; raw samples are the contract.
