@@ -1,0 +1,8 @@
+{"step":0,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":108.90839313970596,"shards_reachable":2,"placement_mode":"hash"}
+{"step":1,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":107.475253221458,"shards_reachable":2,"placement_mode":"hash"}
+{"step":2,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":110.33787477501839,"shards_reachable":2,"placement_mode":"hash"}
+{"step":3,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":107.87151279175963,"shards_reachable":2,"placement_mode":"hash"}
+{"step":4,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":108.68470466733942,"shards_reachable":2,"placement_mode":"hash"}
+{"step":5,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":109.53220378965759,"shards_reachable":2,"placement_mode":"hash"}
+{"step":6,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":104.0300190060948,"shards_reachable":2,"placement_mode":"hash"}
+{"step":7,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":110.67624438170785,"shards_reachable":2,"placement_mode":"hash"}

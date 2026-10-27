@@ -2,6 +2,7 @@ numpy==2.5.4
 scipy==1.18.1
 faiss-cpu==1.15.1
 hnswlib==0.8.0
+matplotlib==3.11.2
 grpcio==1.76.0
 protobuf==6.33.6
 googleapis-common-protos==1.76.0

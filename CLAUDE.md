@@ -24,8 +24,13 @@ state rebuilt by replaying the log.
 - `driver.py --figure f3/f4` with `docker_local` needs the Docker socket inside the driver
   container. Mounting it was denied, so it is pending the owner's decision; until then use
   host-side faults (`scripts/fault-check.py`).
-- Next: M11 plots, M12 paper (required). F5 and system F1 campaigns use `--search-every 4`
-  (lever 1) except F1's 3 system runs. `cloud_vm` backend only if Profile C is used.
+- M11 plots done (2026-10-27): `eval/plots/` f1–f5 + `validate.py` + `all.py` (`make figures`),
+  synthetic tree `eval/plots/testdata/` (regenerate with `make_testdata.py`), tests in
+  `eval/tests/test_m11.py`. Real F1 is in `paper/figures/` (1 system run so far; needs 3).
+  No f6.py (F6 cut). F1 shows system recall 1.000 > single-node 0.983: record and explain it
+  in the predictions outcome table once 3 system runs exist.
+- Next: the campaigns (2 more F1 system runs, F2–F5), then M12 paper (required). F5 and
+  system F1 campaigns use `--search-every 4` (lever 1) except F1's 3 system runs. `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
   ADR-008 adds `IndexSidecar.SearchMany` and the optional `index.MultiSearcher`, which cut

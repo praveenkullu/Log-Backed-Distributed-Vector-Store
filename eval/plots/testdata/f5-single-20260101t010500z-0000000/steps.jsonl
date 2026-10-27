@@ -1,0 +1,8 @@
+{"step":0,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":103.67825301098529,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":1,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":113.20822925054381,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":2,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":116.44551181689836,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":3,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":105.56880166349022,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":4,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":102.22810151915077,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":5,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":103.04039733291789,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":6,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":110.1163379784459,"shards_reachable":8,"placement_mode":"centroid"}
+{"step":7,"op":"search","n":40,"live_set":1000000,"recall_at_10":0.99,"coverage":1.0,"missing_partitions":[],"wall_ms":115.11478681087229,"shards_reachable":8,"placement_mode":"centroid"}

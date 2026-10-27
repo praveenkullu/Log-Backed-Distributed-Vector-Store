@@ -1,0 +1,6 @@
+{"t_us":5000000,"kind":"kill","target":"shard-3-r0","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}
+{"t_us":5000000,"kind":"kill","target":"shard-3-r1","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}
+{"t_us":10000000,"kind":"kill","target":"shard-2-r0","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}
+{"t_us":10000000,"kind":"kill","target":"shard-2-r1","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}
+{"t_us":15000000,"kind":"kill","target":"shard-1-r0","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}
+{"t_us":15000000,"kind":"kill","target":"shard-1-r1","params":{"action":"kill","signal":"SIGKILL"},"backend":"docker_local"}

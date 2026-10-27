@@ -134,6 +134,11 @@ eval-test: $(SIDECAR_STAMP) ## Python tests for the evaluation harness (eval/)
 	$(VENV)/bin/pip install -q -r eval/requirements.txt
 	$(PYTHON) -m pytest -q eval/tests
 
+.PHONY: figures
+figures: $(SIDECAR_STAMP) ## Validate results/ and draw F1–F5 into paper/figures/ (M11)
+	$(VENV)/bin/pip install -q -r eval/requirements.txt
+	$(PYTHON) eval/plots/all.py --results results --out paper/figures
+
 .PHONY: sidecar-image
 sidecar-image: ## Build the sidecar container image
 	docker build -f sidecar/Dockerfile -t vectorstore/sidecar:dev .

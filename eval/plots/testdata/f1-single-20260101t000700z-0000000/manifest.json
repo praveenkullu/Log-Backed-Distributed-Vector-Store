@@ -1,0 +1,44 @@
+{
+  "run_id": "f1-single-20260101t000700z-0000000",
+  "figure": "f1",
+  "profile": "single",
+  "system": "baseline_rebuild",
+  "started_utc": "2026-01-01T00:00:00Z",
+  "finished_utc": "2026-01-01T01:00:00Z",
+  "git_sha": "0000000000000000000000000000000000000000",
+  "git_dirty": false,
+  "dataset": {
+    "name": "sift",
+    "slice_size": 1000000,
+    "dim": 128,
+    "metric": "l2"
+  },
+  "runbook": {
+    "path": "synthetic",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "steps": 96
+  },
+  "config": {
+    "VS_PLACEMENT_MODE": "none",
+    "rebuild_interval_steps": "32"
+  },
+  "topology": {
+    "shards": 1,
+    "replication_factor": 1,
+    "partitions": 64,
+    "placement_mode": "none"
+  },
+  "hosts": [
+    {
+      "hostname": "synthetic",
+      "role": "all",
+      "cores": 8,
+      "ram_bytes": 17179869184,
+      "disk_type": "ssd",
+      "kernel": "synthetic",
+      "docker_version": "synthetic"
+    }
+  ],
+  "network": null,
+  "notes": "SYNTHETIC test data; "
+}
