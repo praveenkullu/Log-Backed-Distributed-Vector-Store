@@ -1,0 +1,15 @@
+# Profile S, F3/F4 campaigns only: gives the driver the host's Docker socket so the docker_local
+# fault backend (eval/faults/) can kill, stop and restart replicas from inside the container.
+# Decided 2026-11-05 (docs/weekly-notes/2026-10-27-decisions.md §2, option A).
+#
+# The socket is root-equivalent control of the host's Docker daemon. Use this file only for
+# fault campaigns, never in the default stack:
+#
+#   docker compose -f deploy/compose.yaml -f deploy/profiles/single/faults.yaml \
+#       run --rm driver --figure f3 --profile single ...
+#
+# Profiles L/C need the same mount on a Swarm manager for the docker_swarm backend.
+services:
+  driver:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

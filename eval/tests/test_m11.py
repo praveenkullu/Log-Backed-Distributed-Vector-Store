@@ -196,3 +196,50 @@ def test_testdata_is_reproducible(tmp_path, monkeypatch):
     for d in ours:
         for f in os.listdir(tmp_path / "td" / d):
             assert (tmp_path / "td" / d / f).read_bytes() == open(os.path.join(TESTDATA, d, f), "rb").read(), (d, f)
+
+
+def _f1_tree(tmp_path, sweep_efs=(), sweep_system="baseline_single_node"):
+    """The synthetic F1 runs (all at the contract ef 64), plus copies of the single-node runs
+    relabelled to each efSearch in sweep_efs."""
+    root = tmp_path / "res"
+    root.mkdir()
+    singles = []
+    for d in runs_of("f1"):
+        shutil.copytree(os.path.join(TESTDATA, d), root / d)
+        m = json.load(open(root / d / "manifest.json"))
+        m["config"]["VS_INDEX_EF_SEARCH"] = "64"
+        json.dump(m, open(root / d / "manifest.json", "w"))
+        if m["system"] == sweep_system:
+            singles.append(d)
+    for i, ef in enumerate(sweep_efs):
+        for j, d in enumerate(singles):
+            rid = f"f1-single-20260102t{i:02d}{j:02d}00z-0000000"
+            shutil.copytree(root / d, root / rid)
+            m = json.load(open(root / rid / "manifest.json"))
+            m["run_id"], m["config"]["VS_INDEX_EF_SEARCH"] = rid, str(ef)
+            json.dump(m, open(root / rid / "manifest.json", "w"))
+    return root
+
+
+def test_f1_ef_sweep_is_drawn_apart(tmp_path):
+    root = _f1_tree(tmp_path, sweep_efs=(256, 512))
+    out = tmp_path / "out"
+    assert f1.main(["--results", str(root), "--out", str(out)]) == 0
+    main = (out / "f1.csv").read_text().splitlines()
+    assert [r.split(",")[2] for r in main[1:] if r.startswith("single-node")] == ["3"]  # sweep kept out
+    rows = [r.split(",") for r in (out / "f1-efsweep.csv").read_text().splitlines()[1:]]
+    assert [(r[0], r[2], r[3]) for r in rows] == [("single-node hnswlib", "64", "3"), ("single-node hnswlib", "256", "3"),
+                                                  ("single-node hnswlib", "512", "3"), ("system (hash)", "64", "3")]
+    assert "efSearch=64" in (out / "f1-efsweep.caption.txt").read_text()
+
+
+def test_f1_without_sweep_writes_no_sweep_figure(tmp_path):
+    out = tmp_path / "out"
+    assert f1.main(["--results", str(_f1_tree(tmp_path)), "--out", str(out)]) == 0
+    assert not (out / "f1-efsweep.csv").exists()
+
+
+def test_f1_rejects_system_off_reference_ef(tmp_path, capsys):
+    root = _f1_tree(tmp_path, sweep_efs=(256,), sweep_system="baseline_rebuild")
+    assert f1.main(["--results", str(root), "--out", str(tmp_path / "out")]) == 2
+    assert "F1 compares at 64" in capsys.readouterr().err

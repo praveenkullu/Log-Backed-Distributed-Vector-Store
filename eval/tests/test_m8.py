@@ -94,3 +94,14 @@ def test_partial_last_line_is_tolerated(dataset, tmp_path):
 
 def test_hyperparameters_come_from_the_contract():
     assert common.system_index_params() == {"M": 16, "ef_construction": 200, "ef_search": 64}
+
+
+def test_ef_search_override_is_recorded(dataset, tmp_path):
+    d = run("single_node.py", dataset, tmp_path, "--ef-search", "128")[-1]
+    m = json.load(open(os.path.join(d, "manifest.json")))
+    assert m["config"]["VS_INDEX_EF_SEARCH"] == "128"
+    assert m["notes"].startswith("ef-sweep control; ")
+    default = run("single_node.py", dataset, tmp_path)[-1]
+    m = json.load(open(os.path.join(default, "manifest.json")))
+    assert m["config"]["VS_INDEX_EF_SEARCH"] == str(common.system_index_params()["ef_search"])
+    assert "ef-sweep" not in m["notes"]

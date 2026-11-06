@@ -6,9 +6,9 @@ holding the first N vectors of base-clustered.fbin in namespace "default"):
 
 Kill one replica -> coverage 1.0; kill both of shard-0 -> coverage 0.75 and recall matching exact
 GT over the covered partitions; restart -> coverage back to 1.0. Faults go through eval/faults'
-docker_local backend on the host; searches run in a driver container (scripts/f4search.py), since
-the driver container has no Docker socket. `driver.py --figure f4` does the same sweep when it can
-reach the daemon."""
+docker_local backend on the host; searches run in a driver container (scripts/f4search.py). The
+campaign path is `driver.py --figure f4` in a driver container given the Docker socket by
+deploy/profiles/single/faults.yaml; this script stays as a quick host-side check."""
 import json, os, subprocess, sys, time
 sys.path.insert(0, ".")
 from eval.faults import make

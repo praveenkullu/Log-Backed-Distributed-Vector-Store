@@ -3,6 +3,10 @@ honest upper bound for F1.
 
     python eval/baselines/single_node.py --profile single --data data/sift1m \
         --gt data/sift1m/gt-q1000 --runs 3
+
+--ef-search overrides efSearch for the F1 control sweep (2026-11-05 decision: does single-node
+reach the system's recall with more search effort?). The default is the contract value, which
+is what F1's single-node series must use; f1.py keeps runs at any other ef out of that series.
 """
 
 from __future__ import annotations
@@ -55,15 +59,23 @@ def main() -> None:
     ap.add_argument("--gt", required=True)
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--search-every", type=int, default=1)
+    ap.add_argument("--ef-search", type=int, default=None,
+                    help="override efSearch (control sweep only; default: the contract value)")
     ap.add_argument("--out", default=os.path.join(common.mf.ROOT, "results"))
     args = ap.parse_args()
     params = common.system_index_params()
+    sweep = ""
+    if args.ef_search is not None and args.ef_search != params["ef_search"]:
+        if args.ef_search < 10:
+            ap.error("--ef-search must be >= k (10)")
+        params["ef_search"] = args.ef_search
+        sweep = "ef-sweep control; "
     slots = stats.replay(os.path.join(args.data, "runbook.jsonl"))["slots_needed"]
     dim = int(np.fromfile(os.path.join(args.data, "base-clustered.fbin"), dtype="<u4", count=2)[1])
     for r in range(args.runs):
         common.execute(SingleNode(dim, slots, params), data_dir=args.data, gt_dir=args.gt, out_dir=args.out,
                        profile=args.profile, system="baseline_single_node",
-                       notes=f"single-node hnswlib run {r + 1}/{args.runs}; M={params['M']} "
+                       notes=f"{sweep}single-node hnswlib run {r + 1}/{args.runs}; M={params['M']} "
                              f"efC={params['ef_construction']} efS={params['ef_search']} max_elements={slots}",
                        search_every=args.search_every,
                        config={"VS_INDEX_M": str(params["M"]), "VS_INDEX_EF_CONSTRUCTION": str(params["ef_construction"]),

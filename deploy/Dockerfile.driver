@@ -15,6 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 COPY eval/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY --from=build /out/ /usr/local/bin/
+# docker CLI for the docker_local fault backend (F3/F4). It talks to the daemon only when
+# deploy/profiles/single/faults.yaml mounts the socket; the client negotiates the API version.
+COPY --from=docker:27.3.1-cli /usr/local/bin/docker /usr/local/bin/docker
 WORKDIR /app
 COPY proto/gen/python proto/gen/python
 COPY eval eval
