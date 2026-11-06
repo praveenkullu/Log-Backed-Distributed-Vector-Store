@@ -117,7 +117,7 @@ are demos: build them, verify they match, do not over-invest.
 
 | Fig | Matched prediction? | What actually happened | Where reported |
 |---|---|---|---|
-| F1 | | | |
+| F1 | **Partly.** Flat system curve and rebuild sawtooth matched. Ordering **contradicted**: system > single-node at equal efSearch. | Profile S, 3 runs per series, efSearch 64: system (4×RF2, hash) recall@10 0.99997 (min step 0.9993); single-node 0.983 (min step 0.955); rebuild every 64/128/256 steps 0.828/0.717/0.321. The 1.7-pt gap is not a measurement error. A single-node efSearch sweep (3 runs/point) climbs to 0.9962/0.9991/0.9996/0.9996 at 128/256/512/1024, converging on the system. The gap is search effort: 64 per-partition graphs each searched at ef 64 (ADR-003, which anticipated it), bought with CPU and RPC latency (p50 8.6 ms vs 0.43 ms in-process). | `paper/figures/f1`, `paper/figures/f1-efsweep`; `docs/weekly-notes/2026-10-27-decisions.md` |
 | F2 | | | |
 | F3 | | | |
 | F4 | | | |
