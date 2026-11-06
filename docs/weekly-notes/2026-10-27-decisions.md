@@ -260,3 +260,19 @@ explanation.
      That is decided once the sweep data exists.
 3. **F1 system runs 2 and 3: approved.** They run one after another, each on a fresh cluster
    (`make down clean-volumes up`), at `--search-every 1`.
+
+### Sweep result (2026-11-06, `f1-efsweep`, 3 runs per point, spread ≤ 0.0003)
+
+| single-node efSearch | 64 | 128 | 256 | 512 | 1024 | system @ 64 (1 run) |
+|---|---|---|---|---|---|---|
+| recall@10, mean over steps | 0.9832 | 0.9962 | 0.9991 | 0.9996 | 0.9996 | 1.0000 |
+| p50 / p99 ms (in-process) | 0.43 / 2.9 | 0.78 / 4.7 | 1.38 / 7.5 | 2.48 / 12.0 | 4.39 / 19.0 | 8.8 / 23.6 (via RPC) |
+
+**Reading.** Single-node closes the gap as search effort grows:
+- The 1.7-point gap at ef 64 shrinks to 0.08 points at ef 256 and 0.03 points at ef 512–1024.
+- It plateaus there at about 0.9996. A large graph with many tombstones has a few hard-to-reach
+  neighbours, and 64 small graphs avoid them.
+
+A one-sided measurement error in the system's recall would not make an unchanged single-node
+harness converge on the system's number. So the gap is search effort (ADR-003 index
+granularity), as anticipated. The outcome-table entry waits for system runs 2 and 3.
