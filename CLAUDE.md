@@ -27,10 +27,12 @@ state rebuilt by replaying the log.
   drawn as `f1-efsweep` (docs/weekly-notes/2026-10-27-decisions.md).
 - M11 plots done (2026-10-27): `eval/plots/` f1–f5 + `validate.py` + `all.py` (`make figures`),
   synthetic tree `eval/plots/testdata/` (regenerate with `make_testdata.py`), tests in
-  `eval/tests/test_m11.py`. Real F1 is in `paper/figures/` (1 system run so far; needs 3).
-  No f6.py (F6 cut). F1 shows system recall 1.000 > single-node 0.983: record and explain it
-  in the predictions outcome table once 3 system runs exist.
-- Next: the campaigns (2 more F1 system runs, F2–F5), then M12 paper (required). F5 and
+  `eval/tests/test_m11.py`. No f6.py (F6 cut).
+- **F1 done (2026-11-06):** 3 system runs (recall 0.99997) + baselines + single-node ef sweep
+  (`f1-efsweep`: 0.983 → 0.9996 at ef 512), drawn in `paper/figures/`; outcome row filled in
+  `docs/predictions.md` (system > single-node is search effort, ADR-003). Open: owner's call on
+  whether the week-2 ±1% exit check passes.
+- Next: the campaigns (F2–F5; time one F5 run first), then M12 paper (required). F5 and
   system F1 campaigns use `--search-every 4` (lever 1) except F1's 3 system runs. `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
