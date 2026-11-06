@@ -276,3 +276,9 @@ explanation.
 A one-sided measurement error in the system's recall would not make an unchanged single-node
 harness converge on the system's number. So the gap is search effort (ADR-003 index
 granularity), as anticipated. The outcome-table entry waits for system runs 2 and 3.
+
+### Decision (2026-11-06): week-2 ±1% exit check
+
+**Passed** (owner's call). The system is above single-node, not below it, and the ef sweep shows
+the gap is search effort (ADR-003), not a correctness or measurement fault. At ef ≥ 256
+single-node is within 0.1 points of the system.

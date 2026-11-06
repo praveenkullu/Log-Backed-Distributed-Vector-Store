@@ -2,6 +2,8 @@
 """Render deploy/compose.yaml for a profile (M6).
 
     python3 deploy/render.py single > deploy/compose.yaml      (make up does this)
+    python3 deploy/render.py single --set VS_SHARD_COUNT=8 --set VS_PLACEMENT_MODE=centroid
+                                                               (make up SET="VS_SHARD_COUNT=8 ...")
 
 The topology is one Compose Spec file that runs under `docker compose` (Profile S) and
 `docker stack deploy` (Profiles L and C). Compose cannot loop, and F5 needs 1, 2, 4 and 8
@@ -67,8 +69,13 @@ def service(name: str, image: str, command: list[str] | None, env: list[str], vo
     return out + lim
 
 
-def render(profile: str) -> str:
+def render(profile: str, overrides: dict[str, str] | None = None) -> str:
     env = load_env(os.path.join(HERE, "profiles", profile, "profile.env"))
+    for k, v in (overrides or {}).items():
+        # Campaign sweeps (F5: shard count, placement mode) vary only keys the profile already sets.
+        if k not in env:
+            raise SystemExit(f"render.py: --set {k}: not a key of profile {profile!r}")
+        env[k] = v
     n, rf = int(env["VS_SHARD_COUNT"]), int(env["VS_REPLICATION_FACTOR"])
     data = env.get("DATA_DIR", "../data/sift1m")
     lines = [f"# Rendered by deploy/render.py for profile {profile!r} ({n} shards x RF {rf}). Do not edit.",
@@ -102,7 +109,21 @@ def render(profile: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def main(argv: list[str]) -> str:
+    import argparse
+    ap = argparse.ArgumentParser(description="render deploy/compose.yaml for a profile")
+    ap.add_argument("profile")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="override a profile.env key for this render (repeatable)")
+    args = ap.parse_args(argv)
+    overrides = {}
+    for kv in args.set:
+        k, sep, v = kv.partition("=")
+        if not sep or not k:
+            ap.error(f"--set {kv!r}: expected KEY=VALUE")
+        overrides[k] = v
+    return render(args.profile, overrides)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: render.py <profile>")
-    sys.stdout.write(render(sys.argv[1]))
+    sys.stdout.write(main(sys.argv[1:]))

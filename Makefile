@@ -85,9 +85,9 @@ images: ## Build the Go, sidecar and driver images
 	docker build -f deploy/Dockerfile.driver --build-arg GIT_SHA=$$(git rev-parse HEAD) -t vectorstore/driver:dev .
 
 .PHONY: render
-render: ## Render deploy/compose.yaml for PROFILE
+render: ## Render deploy/compose.yaml for PROFILE (SET="KEY=VAL ..." overrides profile.env keys)
 	@test -f $(PROFILE_ENV) || { echo "$(PROFILE_ENV) missing: unknown profile '$(PROFILE)'"; exit 1; }
-	python3 deploy/render.py $(PROFILE) > $(COMPOSE)
+	python3 deploy/render.py $(PROFILE) $(foreach kv,$(SET),--set $(kv)) > $(COMPOSE)
 
 .PHONY: up
 up: render ## Bring up the stack: make up PROFILE=single|lan|cloud
