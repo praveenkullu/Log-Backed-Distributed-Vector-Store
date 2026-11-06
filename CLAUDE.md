@@ -22,8 +22,9 @@ state rebuilt by replaying the log.
   kill both → 0.75, recall 0.999 against covered-partition GT). Not yet done for M6: Swarm
   (Profile L), `capacity.sh`, `preflight.sh`, cloud.
 - `driver.py --figure f3/f4` with `docker_local` needs the Docker socket inside the driver
-  container. Mounting it was denied, so it is pending the owner's decision; until then use
-  host-side faults (`scripts/fault-check.py`).
+  container: approved 2026-11-05, campaign-only via `-f deploy/profiles/single/faults.yaml`
+  (never in the default stack). F1 recall decision: single-node `--ef-search` sweep control,
+  drawn as `f1-efsweep` (docs/weekly-notes/2026-10-27-decisions.md).
 - M11 plots done (2026-10-27): `eval/plots/` f1–f5 + `validate.py` + `all.py` (`make figures`),
   synthetic tree `eval/plots/testdata/` (regenerate with `make_testdata.py`), tests in
   `eval/tests/test_m11.py`. Real F1 is in `paper/figures/` (1 system run so far; needs 3).
