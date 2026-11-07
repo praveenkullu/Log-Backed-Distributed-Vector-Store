@@ -39,7 +39,7 @@ fault tolerance as recall under partial shard availability. All experiments run 
 N simulated nodes on one host (CPU-limited containers) over a 1M-vector SIFT slice driven by the
 NeurIPS'23 streaming runbook. Recall@10 stays flat at 0.99997 across 1,280 insert, delete and
 search steps, where a periodically rebuilt index falls to 0.32--0.83 between rebuilds.
-\todo{results: one sentence each for F2 lag, F3 crossover, F4 hash vs.\ centroid, F5 fan-out cost.}
+Retrievability lag stays near 20\,ms at rest and rises to 184\,ms at 8k inserts/s, with a knee where ingest exceeds sustained throughput. Checkpoint plus log-tail replay recovers a replica in 5--9\,s regardless of size, while full replay grows linearly (204\,s for 250k vectors). Under partial availability, hash and centroid placement lose the same mean recall, but centroid placement concentrates the loss: with one of four shards left, 46\% of queries lose almost everything. \todo{results: one sentence for F5 fan-out cost.}
 Every figure is checked against a prediction registered before its data existed.
 \end{abstract}
 
@@ -252,30 +252,97 @@ point) against the system's recall at \texttt{efSearch} 64 (dashed, min--max ban
 \end{figure}
 
 \subsection{F2: Retrievability freshness}
-\todo{results: F2 campaign (graph size 100k/500k, background insert rate 0/1k/4k/8k vectors/s,
-50 probes per rate, 3 runs). Report inclusion vs.\ retrievability lag p50/p99, censored probes.}
+
+A probe writes one vector and then polls two things at once: the applied offsets of the replicas
+owning its partition (inclusion) and a search with the vector itself (retrievability). Background
+inserts run at a fixed rate on a second producer. We ran 3 runs at a starting graph of 100k
+vectors (background 0, 1k, 4k and 8k vectors/s) and 3 at 300k (0, 1k, 4k), with 50 probes per
+rate. No probe timed out (0 of 1,050); timed-out probes would have been kept as censored values.
+
+Figure~\ref{fig:f2} shows that lag grows with load and, under heavy load, with graph size.
+Retrievability p50 is 20\,ms with no background load and 184\,ms at 8k/s (p99 106 to 921\,ms); at
+0/s it does not depend on graph size (19 to 21\,ms), while at 8k/s it climbs from 139 to 581\,ms as
+the graph grows from 170k to 340k vectors. Past about 370k vectors, 8k/s exceeds what the cluster
+sustains on this host: in an aborted 300k run, retrievability lag grew without bound (1\,s, 4\,s,
+then 25\,s) until the background inserter exhausted the dataset. We report that as a knee rather
+than a plotted point. Growth is not monotone everywhere: the 4k/s runs spread from 21 to 103\,ms.
+
+\paragraph{The surprise.} We predicted inclusion lag $\ll$ retrievability lag, since inclusion is
+one offset comparison. With no background load the opposite holds: inclusion p50 is 33\,ms,
+retrievability 20\,ms. The consumer advances a partition's applied offset only after the whole
+fetch, which spans many partitions and one sidecar batch per partition, has been applied. A
+probe whose partition is flushed early in the fetch is searchable before its offset moves. The
+applied offset is therefore a \emph{conservative} freshness clock: it never claims a write before
+it is searchable, and it trails real visibility by about one fetch-apply. That is the right
+direction for a \texttt{min\_offset} floor, but it means offset-based freshness overstates lag at
+low load. Under load the expected order returns (8k/s: retrievability 184\,ms, inclusion 107\,ms),
+as graph insertion, not offset bookkeeping, becomes the bottleneck.
 
 \begin{figure}[t]\centering
 \fig{f2}{F2}
-\caption{F2, Profile S (one laptop, 4 shards $\times$ RF 2, hash). \todo{caption from f2.caption.txt}}
+\caption{F2, Profile S (one laptop, 4 shards $\times$ RF 2, hash, SIFT1M). Retrievability lag (write
+until a search with the vector returns it) and inclusion lag (write until an owning replica's
+applied offset passes it). Points: median across 6 runs of each run's percentile; bars: min--max.
+(b) bins probes by live vectors at probe time. 0 of 1,050 probes timed out.}
+\label{fig:f2}
 \end{figure}
 
 \subsection{F3: Recovery time}
-\todo{results: F3 campaign (index 25k/100k/400k/1M, 10k-vector tail written while the replica is
-down, full replay vs.\ checkpoint + tail, 3 runs). Report the crossover.}
+
+We stop one replica (\texttt{shard-0-r1}) and kill its sidecar, write a 10k-vector tail while it
+is down, restart both, and sample the replica's applied offset every 200\,ms and its own recall
+over its partitions in a separate thread. Recovery mode is a deployment setting: checkpoints every
+300\,s, or none (full replay). The replica holds a quarter of the index, so total sizes of 25k,
+100k, 400k and 990k give 8.75k, 27.5k, 102.5k and 250k vectors to recover; 3 runs per point.
+
+Figure~\ref{fig:f3} matches the prediction. Full replay grows linearly with size, slightly
+super-linear because HNSW insertion slows as the graph grows: 5.2, 13.6, 68.4 and 204.4\,s
+(medians), about 0.8\,s per thousand vectors. Checkpoint plus tail is flat at 4.8--9.1\,s at every
+size: loading an hnswlib snapshot is fast, and the fixed 10k tail and the container restart
+dominate. Least-squares lines cross at about 19k vectors. Below that the two modes are within
+noise; above it, full replay costs a minute per 75k vectors on one replica. For an operator: at
+any index larger than a few tens of thousands of vectors per replica, checkpoints pay for
+their disk. The recall target (0.9) is met within one recall sample after catch-up in both modes.
+
+A first F3 campaign was discarded. Recall samples of 1,000 sequential searches against a
+replica busy replaying took about 200\,s each; taken inline they stalled offset sampling and were
+stamped at their start, so a 209\,s replay appeared to reach its recall target after 7\,s. The
+driver now samples recall concurrently, stamps each value on completion, and uses 100 queries
+per sample so that measuring does not slow the recovery being measured.
 
 \begin{figure}[t]\centering
 \fig{f3}{F3}
-\caption{F3, Profile S. \todo{caption}}
+\caption{F3, Profile S (one laptop, 4 shards $\times$ RF 2, hash). Time from restart until the
+replica's applied offset reaches the target (catch-up) and until its own recall@10 reaches 0.9,
+for full replay vs.\ checkpoint + tail, against the vectors the replica recovers. Medians of 3 runs,
+min--max bars; (b) progress of one run at the largest size.}
+\label{fig:f3}
 \end{figure}
 
 \subsection{F4: Recall vs.\ fraction of shards reachable}
-\todo{results: F4 campaign (1M preloaded, 4$\to$1 shards reachable, hash vs.\ centroid, 3 runs).
-Report the per-query distribution, not only the mean.}
+
+With 1M vectors loaded, we kill every replica of one shard at a time in a seeded order until 3,
+2, then 1 of 4 shards are reachable, and run 1,000 queries at each step; 3 runs per placement
+mode. Recall is against the \emph{full} ground truth, because what a client loses is the point.
+
+Figure~\ref{fig:f4} is the clearest result in the paper. Mean recall is nearly the same for both
+modes: hash 1.000/0.750/0.502/0.251 and centroid 0.981/0.713/0.443/0.247 at 4/3/2/1 shards. The
+distributions are not. Under hash placement every query loses the same fraction of its
+neighbours, and per-query recall clusters around $y = x$. Under centroid placement a query
+either keeps its neighbourhood or loses it: with one shard left, 46\% of queries have recall
+below 0.1 (hash: 5\%), while others keep full recall. In every query the router's reported
+\texttt{coverage} equalled the fraction of shards reachable, so a client can always tell a
+degraded answer from a complete one. The operational reading: hash placement degrades
+gracefully and predictably for everyone; centroid placement keeps most users whole and fails
+some completely, and the mean hides which.
 
 \begin{figure}[t]\centering
 \fig{f4}{F4}
-\caption{F4, Profile S. \todo{caption}}
+\caption{F4, Profile S (one laptop, 4 shards $\times$ RF 2, 1M SIFT vectors). Per-query recall@10
+against the full ground truth as shards become unreachable (every replica of a lost shard
+killed), hash vs.\ centroid placement. (a) violins pool every query of 3 runs; bars mark each run's
+mean. (b) share of queries with recall $<$ 0.1.}
+\label{fig:f4}
 \end{figure}
 
 \subsection{F5: Fan-out cost at fixed cores}
@@ -295,9 +362,9 @@ First run (hash, $N=8$): recall 0.99995, p50/p99/p999 12.3/39.5/49.9\,ms, 8 shar
 Fig & Prediction & Outcome \\ \midrule
 F1 & System flat, $\approx$2 pts below single-node; rebuild sawtooth & Partly: flat and sawtooth
   matched; ordering reversed (search effort) \\
-F2 & Retrievability lag grows with rate and size; inclusion $\ll$ retrievability & \todo{} \\
-F3 & Full replay linear through origin; checkpoint+tail shallower with intercept; they cross & \todo{} \\
-F4 & Hash $\approx y=x$; centroid bimodal per query & \todo{} \\
+F2 & Retrievability lag grows with rate and size; inclusion $\ll$ retrievability & Partly: growth with a knee near saturation; inclusion trails retrievability at low load (conservative offsets) \\
+F3 & Full replay linear through origin; checkpoint+tail shallower with intercept; they cross & Yes: full replay $\approx$0.8\,s/1k vectors, checkpoint+tail flat 5--9\,s, cross at $\approx$19k \\
+F4 & Hash $\approx y=x$; centroid bimodal per query & Yes: equal means, centroid 46\% of queries $<$0.1 at 1/4 reachable vs.\ 5\% hash \\
 F5 & p99 grows with $N$; hash faster than centroid & \todo{} \\
 \bottomrule
 \end{tabular}
@@ -321,6 +388,9 @@ F5 & p99 grows with $N$; hash faster than centroid & \todo{} \\
         against a live SPFresh or FreshDiskANN deployment.
   \item \textbf{Runtime levers.} Searches use a 1,000-query subset, and F5 searches every fourth
         search step; both are recorded in every run's manifest.
+  \item \textbf{Measurement perturbs the system.} Every probe, recall sample and query runs on
+        the same host as the cluster. F3's recall samples compete with the replay they time (we
+        cut them to 100 queries), and F2's 8k/s point at the larger graph saturates the host.
   \item \textbf{Not built.} Partition moves under load (F6) were cut for time, so we make no
         claim about rebalancing.
 \end{itemize}

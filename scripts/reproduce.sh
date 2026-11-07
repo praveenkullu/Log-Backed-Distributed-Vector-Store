@@ -64,10 +64,13 @@ if want f1; then
 fi
 
 if want f2; then
+  # 8000/s is past what the cluster sustains once the graph passes ~370k (lag grows without
+  # bound and the inserter runs out of SIFT ids), so the 300k series stops at 4000/s.
   for size in 100000 300000; do for r in 1 2 3; do
+    rates=0,1000,4000,8000; [ $size = 300000 ] && rates=0,1000,4000
     log "F2 preload $size run $r/3"; fresh
     drive run --rm -T driver --profile single --figure f2 --data /dataset --preload $size \
-      --insert-rates 0,1000,4000,8000 --probes 50 --notes "F2 run $r/3, 4 shards x RF2, hash, graph size $size + background"
+      --insert-rates $rates --probes 50 --notes "F2 run $r/3, 4 shards x RF2, hash, graph size $size + background"
   done; done
 fi
 

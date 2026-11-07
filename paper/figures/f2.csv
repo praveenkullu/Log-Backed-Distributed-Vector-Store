@@ -1,0 +1,32 @@
+profile,x_var,insert_rate,series,x,median_ms,min_ms,max_ms,censored_runs
+single,insert_rate,all,retrievability p50,0,20.306,18.551,21.477,0
+single,insert_rate,all,retrievability p50,1000,79.964,58.756,91.299,0
+single,insert_rate,all,retrievability p50,4000,62.8725,21.311,102.937,0
+single,insert_rate,all,retrievability p50,8000,183.949,182.192,206.012,0
+single,insert_rate,all,retrievability p99,0,106.4,37.188,134.691,0
+single,insert_rate,all,retrievability p99,1000,144.998,138.808,154.792,0
+single,insert_rate,all,retrievability p99,4000,196.704,162.098,272.106,0
+single,insert_rate,all,retrievability p99,8000,921.23,912.188,972.903,0
+single,insert_rate,all,inclusion p50,0,32.5725,30.815,35.448,0
+single,insert_rate,all,inclusion p50,1000,58.178,50.586,69.897,0
+single,insert_rate,all,inclusion p50,4000,40.862,13.952,60.51,0
+single,insert_rate,all,inclusion p50,8000,106.805,97.427,108.317,0
+single,insert_rate,all,inclusion p99,0,40.3355,37.55,41.133,0
+single,insert_rate,all,inclusion p99,1000,119.021,99.765,142.932,0
+single,insert_rate,all,inclusion p99,4000,142.204,130.123,163.72,0
+single,insert_rate,all,inclusion p99,8000,795.833,793.041,829.645,0
+single,graph_size,0,retrievability p50 @ 0/s,105293,19.244,18.551,19.918,0
+single,graph_size,0,retrievability p50 @ 0/s,267848,20.903,20.694,21.477,0
+single,graph_size,1000,retrievability p50 @ 1000/s,105293,81.263,74.196,91.62,0
+single,graph_size,1000,retrievability p50 @ 1000/s,170256,83.544,70.506,95.964,0
+single,graph_size,1000,retrievability p50 @ 1000/s,267848,51.176,43.347,94.107,0
+single,graph_size,1000,retrievability p50 @ 1000/s,340436,79.844,61.516,87.279,0
+single,graph_size,4000,retrievability p50 @ 4000/s,170256,25.217,21.311,39.482,0
+single,graph_size,4000,retrievability p50 @ 4000/s,340436,100.975,86.263,102.937,0
+single,graph_size,8000,retrievability p50 @ 8000/s,170256,139.262,100.963,148.278,0
+single,graph_size,8000,retrievability p50 @ 8000/s,267848,462.77,437.383,535.046,0
+single,graph_size,8000,retrievability p50 @ 8000/s,340436,581.35,566.634,694.795,0
+single,graph_size,all,inclusion p50 (all rates),105293,35.115,33.61,35.483,0
+single,graph_size,all,inclusion p50 (all rates),170256,52.267,45.129,56.977,0
+single,graph_size,all,inclusion p50 (all rates),267848,138.69,32.985,392.187,0
+single,graph_size,all,inclusion p50 (all rates),340436,251.375,57.347,589.963,0
