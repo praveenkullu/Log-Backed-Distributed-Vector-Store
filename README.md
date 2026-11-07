@@ -1,0 +1,107 @@
+# vectorstore: a log-backed distributed vector store
+
+**Search stays accurate while data changes and machines fail.**
+
+![F1: recall@10 over 1,280 streaming steps. The system stays flat; periodic rebuilds saw-tooth.](paper/figures/f1.png)
+
+*F1, Profile S (one laptop, 4 shards × RF 2, hash placement, SIFT1M under the NeurIPS'23
+streaming runbook, 3 runs per series).* Under 999,847 inserts and 908,588 deletes, recall@10
+stays at **0.99997**. An index rebuilt every 64/128/256 steps averages 0.83/0.72/0.32, because
+everything written since the last rebuild is invisible to it.
+
+## The demo (about two minutes)
+
+```
+make images && make sidecar-deps      # once
+make demo
+```
+
+The demo:
+1. Ingests 50k vectors into the log.
+2. Kills one replica: coverage stays at 1.0.
+3. Kills both replicas of `shard-0`: the query still answers, reporting `coverage 0.75`,
+   `16 missing_partitions` and `degraded`, and recall matches exact search over what is left.
+4. Restarts them: they replay the log, and coverage and recall come back.
+
+## How it works
+
+```
+ producer ──▶ Redpanda topic "vectors" (64 partitions) ◀── source of truth
+                 │ each replica is its own consumer group
+     ┌───────────┼─────────────┬──────────────┐
+     ▼           ▼             ▼              ▼
+  shard-0-r0  shard-0-r1 ...  shard-3-r0  shard-3-r1   ◀── derived state: one HNSW graph per partition
+  (+ hnswlib sidecar each; checkpoint = snapshot + applied offsets)
+     ▲           ▲             ▲              ▲
+     └───────────┴──── fan-out │ k-way merge ─┘
+                         router  ──▶ neighbours + coverage, missing_partitions, degraded
+```
+
+The interesting decisions:
+
+- **The log is the database; the index is a materialized view.** Replication, recovery and the
+  freshness clock all come from log offsets. There is no consensus protocol, because none is
+  needed: two replicas that have applied the same offsets hold the same index.
+- **Replicas are independent log consumers.** They never talk to each other. A failed replica
+  loads its last checkpoint and replays the tail (F3 measures when that beats full replay).
+- **Hash vs. centroid placement over virtual partitions.**
+  - Hash spreads every neighbourhood across all shards, so every query fans out.
+  - Centroid placement (64 k-means centroids, fitted offline) sends a query to the shards
+    holding its 8 nearest partitions.
+  - The two fail very differently (F4).
+- **Degraded results are a contract, not an accident.** The router never silently returns
+  partial results:
+  - It reports `coverage`, `missing_partitions` and `degraded`.
+  - A client that needs full results sets `min_coverage`, and the router then fails loudly with
+    `FAILED_PRECONDITION`.
+- **Two freshness definitions.**
+  - *Inclusion*: the replica has applied the write's offset.
+  - *Retrievability*: a search with the vector itself returns it.
+  - F2 measures the gap between the two.
+- **The index is not the contribution.** hnswlib runs unmodified in a sidecar (ADR-001), and the
+  contribution is the layer around it.
+
+Go services (`cmd/`, `internal/`), a Python hnswlib sidecar (`sidecar/`), and a Python evaluation
+harness (`eval/`). Design records are in `docs/adr/`; the frozen interfaces are in
+`docs/modules/M00-contracts.md`.
+
+## Running it
+
+```
+make check                       # unit/race tests with fakes, no cluster needed
+make up PROFILE=single           # Redpanda + 4 shards x RF2 + router on one host (docker compose)
+make down PROFILE=single
+scripts/reproduce.sh --profile single [--only f1|f2|f3|f4|f5]   # every figure from a clean clone
+make figures                     # redraw paper/figures/ from results/
+```
+
+`scripts/reproduce.sh` fetches SIFT1M, builds the runbook and the ground truth, runs the
+baselines and every campaign on a fresh cluster per run, and then draws the figures. On a
+4-core laptop the whole set takes about 40 h. The same Compose file runs on a Docker Swarm
+(`make up PROFILE=lan`), but every result below is from one host.
+
+## Results
+
+All results are from Profile S: an Intel i5-10210U laptop (4 cores / 8 threads, 15 GiB),
+running every service as a CPU-limited container. That makes them **N simulated nodes on one
+host**. Each prediction was written in `docs/predictions.md` before its data existed; the outcome
+table there also lists the predictions that were wrong.
+
+| Figure | Result |
+|---|---|
+| F1: recall under streaming updates | Flat at 0.99997 (p50/p99/p999 8.6/23.0/28.1 ms); rebuild saw-tooths to 0.32–0.83. The system beat single-node hnswlib (0.983), the opposite of the prediction. An efSearch sweep shows why: 64 small graphs at ef 64 is more search effort than one big graph, and single-node reaches 0.9996 at ef 512 (`f1-efsweep`). |
+| F2: retrievability freshness | *campaign running* |
+| F3: recovery time | *campaign running* |
+| F4: recall vs. shards reachable | *campaign running* |
+| F5: fan-out cost at fixed cores | *campaign running* |
+
+The paper is in `paper/main.tex`, with figures in `paper/figures/`.
+
+## Future work
+
+These were cut deliberately, not missed:
+- A spectrum of consistency levels on the freshness floor.
+- Partition moves and shard splitting under load (F6 was cut for time).
+- A re-embedding (model change) demo.
+- A comparison against Qdrant.
+- Multi-host campaigns.

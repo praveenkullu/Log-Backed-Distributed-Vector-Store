@@ -1,0 +1,342 @@
+% A Log-Backed Distributed Vector Store — LTU MCS7033 course project paper.
+% Build: latexmk -pdf main.tex (from paper/). Figures come from M11 into paper/figures/
+% (make figures); none of them is edited by hand. Results sections marked TODO(results) wait
+% for their campaign. Run ./check-abstract.sh before submission.
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\fig}[2]{%
+  \IfFileExists{figures/#1.pdf}{\includegraphics[width=\columnwidth]{figures/#1.pdf}}%
+  {\fbox{\parbox{0.95\columnwidth}{\centering\vspace{2em}figures/#1.pdf pending (#2)\vspace{2em}}}}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{A Log-Backed Distributed Vector Store:\\Search That Stays Accurate While Data Changes and Machines Fail}
+\author{LTU MCS7033 course project}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% check-abstract.sh greps this block for the six keywords.
+Approximate nearest neighbor search over embeddings is now core infrastructure, and production
+systems ingest vectors continuously rather than in bulk. Incremental updates have been studied on
+a single node; distributed vector search under streaming index updates has not. We build a
+distributed vector store that treats a durable append-only log (Redpanda) as the source of truth
+and a sharded HNSW index as derived state: replicas are independent log consumers, a failed
+replica recovers by checkpoint plus log-tail replay, and a router merges per-shard results while
+reporting how much of the index it actually covered. We compare hash and centroid partition
+placement, define two notions of index freshness (inclusion and retrievability), and evaluate
+fault tolerance as recall under partial shard availability. All experiments run on one laptop as
+N simulated nodes on one host (CPU-limited containers) over a 1M-vector SIFT slice driven by the
+NeurIPS'23 streaming runbook. Recall@10 stays flat at 0.99997 across 1,280 insert, delete and
+search steps, where a periodically rebuilt index falls to 0.32--0.83 between rebuilds.
+\todo{results: one sentence each for F2 lag, F3 crossover, F4 hash vs.\ centroid, F5 fan-out cost.}
+Every figure is checked against a prediction registered before its data existed.
+\end{abstract}
+
+\noindent\textbf{Keywords:} approximate nearest neighbor search; distributed vector search;
+streaming index updates; index freshness; partition placement; fault tolerance.
+
+% ---------------------------------------------------------------------------------------------
+\section{Introduction}
+
+A vector index is a cache of an expensive computation over data. Caches go stale; distributed
+caches go stale unevenly. This paper asks what guarantees a distributed similarity-search
+service can give about that staleness, what holding them costs, and what correctness survives
+when part of the cache disappears.
+
+The single-node version of the problem is well studied. Graph indexes such as HNSW~\cite{malkov2018hnsw}
+degrade under updates: insertion order shapes neighbour lists, and deletion leaves tombstones.
+The usual remedy, a small secondary index merged by periodic global rebuilds, produces a recall
+sawtooth. FreshDiskANN~\cite{singh2021freshdiskann}, SPFresh~\cite{xu2023spfresh} and their
+successors replace global rebuilds with local repair on one machine.
+
+Sharding raises questions that work does not answer. \emph{Placement}: random (hash) placement
+makes every query fan out to every shard, while semantic (centroid) placement routes to a few
+shards but concentrates a neighbourhood on one machine. \emph{Freshness}: for a key-value store a
+write is visible or not; for similarity search a vector can be in the index yet unreachable by
+the greedy walk. \emph{Failure}: when one of $N$ shards is down a fan-out query does not fail, it
+silently returns worse answers. How much worse has not, to our knowledge, been plotted.
+
+We take the stance of Kreps~\cite{kreps2013log} and Kleppmann~\cite{kleppmann2017ddia}: the log is
+the database, the index is a materialized view. This gives us replication (replicas are
+independent consumers of the same log), recovery (replay from a checkpoint) and a precise
+freshness clock (log offsets) without building a consensus protocol. The contribution is the
+distributed layer, not the index: we use hnswlib unmodified.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A log-backed design with virtual partitions, two placement modes and a
+        degraded-coverage query contract (\S\ref{sec:design}), implemented in Go with a Python
+        hnswlib sidecar (\S\ref{sec:impl}).
+  \item Two operational freshness definitions, inclusion and retrievability, and a probe that
+        measures the second end to end (F2).
+  \item Measurements of recall under streaming updates (F1), recovery time by index size for full
+        replay vs.\ checkpoint plus tail (F3), recall vs.\ fraction of shards reachable for hash vs.\
+        centroid placement (F4), and fan-out cost (F5).
+  \item Pre-registered predictions for every figure, reported against outcomes (\S\ref{sec:eval}),
+        including the ones we got wrong.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------------
+\section{Background}
+
+\paragraph{Approximate search.} Exact nearest-neighbour search degrades to a linear scan in high
+dimensions, so practical systems trade exactness for speed: hashing~\cite{indyk1998lsh},
+quantization~\cite{jegou2011pq}, and proximity graphs. HNSW~\cite{malkov2018hnsw} builds a
+layered navigable small-world graph and answers a query with a greedy beam search of width
+\texttt{efSearch}; it dominates the in-memory recall/speed frontier. DiskANN~\cite{subramanya2019diskann}
+moves the graph to SSD.
+
+\paragraph{The update problem.} Each of these indexes was designed for a static corpus. In HNSW, a
+node's neighbours are chosen from whatever was present when it arrived, and deletion cannot remove
+a node without repairing every edge into it, so implementations mark it deleted and keep routing
+through it. Under a long insert/delete stream the graph fills with tombstones. The common
+engineering answer is to buffer updates and rebuild periodically, which makes recall a sawtooth in
+time.
+
+\paragraph{The streaming benchmark.} The NeurIPS'23 Big-ANN streaming track~\cite{simhadri2024neurips23,bigannbench}
+replaces static recall with a \emph{runbook}: an ordered sequence of insert, delete and search
+steps whose ground truth is recomputed over the live set at every search step. We adopt it.
+
+% ---------------------------------------------------------------------------------------------
+\section{Related work}
+
+\paragraph{Single-node streaming ANN.} FreshDiskANN~\cite{singh2021freshdiskann} introduced
+streaming inserts and deletes for graph indexes with a merge-based consolidation. SPFresh~\cite{xu2023spfresh}
+replaces global rebuilds with LIRE, a local split/merge/reassign protocol. IP-DiskANN~\cite{ipdiskann2025},
+LSM-VEC~\cite{lsmvec2025} and UBIS~\cite{ubis} continue the line. All of them improve the
+\emph{index}; we treat the index as a black box and study the layer around it. Our per-partition
+graphs could be replaced by any of them.
+
+\paragraph{Distributed vector search.} Production systems (Milvus, Weaviate, Qdrant) shard
+collections and fan out, but publish little about recall under failure or freshness semantics.
+BatANN~\cite{batann2026} studies high-throughput distributed disk-based search; its focus is
+throughput, not updates or partial availability.
+
+\paragraph{Logs as the source of truth.} Kreps~\cite{kreps2013log} and Kleppmann~\cite{kleppmann2017ddia}
+describe derived data maintained by consuming a durable log; Dynamo~\cite{decandia2007dynamo}
+supplies the vocabulary of partitioning and replica placement. We apply the pattern to a derived
+state whose correctness is graded (recall) rather than binary.
+
+\paragraph{Evaluation methodology.} We follow the Big-ANN streaming protocol~\cite{simhadri2024neurips23}.
+VIBE~\cite{vibe2025} argues SIFT-era datasets no longer represent modern embeddings; we note it
+as a limitation (\S\ref{sec:limits}).
+
+% ---------------------------------------------------------------------------------------------
+\section{Design}\label{sec:design}
+
+\paragraph{Log and virtual partitions.} Every write is a protobuf \texttt{LogRecord} (insert or
+delete, keyed by \texttt{namespace|id}) appended to one topic with $P = 64$ partitions. The
+partition is a \emph{virtual} unit of placement: shards own sets of partitions, so the number of
+shards can change without re-partitioning the log. The placement function maps a vector to a
+partition; a versioned placement map assigns partitions to shards.
+
+\paragraph{Placement: hash vs.\ centroid.} \emph{Hash} placement assigns a vector to
+$\mathrm{hash}(\mathit{id}) \bmod P$, which spreads every neighbourhood across all shards, so a
+query must visit all of them. \emph{Centroid} placement assigns a vector to the partition of its
+nearest of 64 k-means centroids, fitted offline and never at runtime. A query then visits only
+the shards owning its \texttt{probe} nearest partitions (default 8). Centroid placement trades
+fan-out for locality, and, we predicted, for a very different failure profile.
+
+\paragraph{Replicas as state machines.} Each shard has RF replicas (RF $=2$). Each replica is its
+own consumer group: it reads its owned partitions from the log, applies records in offset order to
+one HNSW graph per (namespace, partition), and tracks an \emph{applied offset} per partition (the
+next offset to apply). Replicas never talk to each other. Two replicas that have applied the same
+offsets hold the same logical index; that is the whole replication protocol.
+
+\paragraph{Checkpoints and recovery.} A replica periodically snapshots its graphs together with
+the applied offsets, atomically (write to a temporary directory, fsync, rename). On restart it
+loads the newest checkpoint and replays the log tail from the recorded offsets; with no
+checkpoint it replays from the beginning. Full replay and checkpoint plus tail are the two
+recovery modes compared in F3.
+
+\paragraph{Two freshness definitions.} A write at offset $o$ to partition $p$ is
+\emph{included} once some replica's applied offset for $p$ exceeds $o$: the record has been handed
+to the index. It is \emph{retrievable} once a search using the vector itself as the query returns
+its id in the top-$k$. Inclusion is cheap to observe and is what a key-value system would call
+visibility; retrievability is what a user experiences. The gap between them is the time the graph
+insert takes to become navigable, plus routing. Queries may carry a freshness floor
+(\texttt{min\_offset}); a replica that has not reached it refuses with \texttt{STALE\_REPLICA}, and
+the router tries another.
+
+\paragraph{The degraded-coverage contract.} The router fans out to one replica of every shard it
+needs, selected by applied offset and then latency, and $k$-way merges the results. If a shard has
+no reachable replica the query still succeeds, and the response reports \texttt{coverage}
+(fraction of needed shards answered), \texttt{missing\_partitions} and a \texttt{degraded} flag.
+A client that cannot accept partial results sets \texttt{min\_coverage}, and the router fails the
+query with \texttt{FAILED\_PRECONDITION} instead. Failing silently is the one behaviour the
+contract forbids.
+
+% ---------------------------------------------------------------------------------------------
+\section{Implementation}\label{sec:impl}
+
+The services are written in Go and communicate over gRPC: a producer, a shard process per replica,
+a router and an admin service. The index is hnswlib~\cite{malkov2018hnsw}. Go has no maintained
+hnswlib binding, so each shard replica talks to a co-located Python sidecar that owns its graphs
+(ADR-001, ADR-002); a cgo binding sits behind the same Go interface as the alternative. Batched
+search RPCs (ADR-008) cut the router's p50 latency from 11 to 3.4\,ms on the same workload.
+HNSW parameters are $M = 16$, \texttt{efConstruction} $= 200$, \texttt{efSearch} $= 64$.
+
+The log is Redpanda, a Kafka-compatible broker. Deployment is one Compose Spec file rendered per
+profile; the same file runs under \texttt{docker compose} on one host and \texttt{docker stack
+deploy} on a Swarm cluster. Services find each other by name, retry instead of relying on start
+order, and take every limit from \texttt{VS\_*} environment keys.
+
+The evaluation harness is Python. It drives the runbook through the producer, waits on applied
+offsets before each search step, computes recall and latency client-side (never from cross-host
+clocks), injects faults through a pluggable backend (Docker, Swarm, \texttt{tc netem}), and writes
+a schema-validated results directory per run. Every figure is drawn by a script from those
+directories. Cross-module interfaces were frozen in week one; every later change went through an
+architecture decision record (ADR-000 to ADR-008).
+
+% ---------------------------------------------------------------------------------------------
+\section{Evaluation}\label{sec:eval}
+
+\paragraph{Setup.} All results are from \textbf{Profile S}: one laptop (Intel i5-10210U, 4 cores
+/ 8 threads, 15\,GiB RAM, SSD) running every service as a CPU-limited container (shard 0.5 CPU,
+sidecar 1.0, router 1.0, broker 1.0). This is $N$ simulated nodes on one host: it measures the
+distributed protocol, not cross-machine networking. Data is SIFT1M (128-d, L2) with rows grouped
+by k-means cluster, driven by the NeurIPS'23 streaming final runbook adapted to 1M vectors: 1,280
+steps (320 insert, 320 delete, 640 search), 999,847 inserts, 908,588 deletes, peak live set
+334,250. Searches use a fixed 1,000-query subset; ground truth is exact over the live set at each
+step. Unless stated, the cluster is 4 shards $\times$ RF 2 with hash placement. Every point is at
+least 3 runs; latency is reported as p50/p99/p999.
+
+\paragraph{Pre-registration.} Before any figure had data, we wrote down its expected shape, what
+we would treat as a finding vs.\ a demonstration, and what would falsify it
+(\texttt{docs/predictions.md}). Table~\ref{tab:pred} reports each outcome.
+
+\subsection{F1: Recall under streaming updates}
+
+\begin{figure}[t]\centering
+\fig{f1}{F1}
+\caption{F1, Profile S (one laptop, 4 shards $\times$ RF 2, hash). Recall@10 over runbook steps for
+the system, single-node hnswlib and periodic rebuild every 64/128/256 steps; 3 runs each.}
+\label{fig:f1}
+\end{figure}
+
+Figure~\ref{fig:f1} shows the headline result. The system's recall@10 averages 0.99997 (range
+over runs 0.999968--0.999973) with a minimum of 0.9993 at any step, flat across the whole
+runbook. Rebuilding periodically, the reference industry pattern, produces the sawtooth: averaged
+over the run, rebuild every 64, 128 and 256 steps reaches only 0.828, 0.717 and 0.321, because
+everything inserted since the last rebuild is invisible. Query latency through the router is
+p50/p99/p999 = 8.6/23.0/28.1\,ms; it grows with tombstones, not with the live set (2\,ms at the
+start, 11\,ms by step 841).
+
+\paragraph{The surprise.} We predicted the system would sit about 2 points \emph{below}
+single-node hnswlib, because merging per-shard top-$k$ lists loses candidates. It sits 1.7 points
+\emph{above} (single-node: 0.983, minimum 0.955). Since a result better than the baseline is the
+direction a measurement bug would flatter, we ran a control: the unchanged single-node harness
+with larger \texttt{efSearch} (Figure~\ref{fig:efsweep}). Single-node recall climbs to 0.9962 at
+128, 0.9991 at 256, and plateaus at 0.9996 at 512--1024. The gap is search effort: the system
+searches 64 small graphs with \texttt{efSearch} 64 each, which is far more total effort than one
+search of one large graph, and small graphs carry fewer hard-to-reach tombstoned regions. Per-partition
+graphs (ADR-003) were chosen for recovery and placement, not recall; the recall gain is a side
+effect, paid for in latency (single-node at ef 64 answers in 0.43\,ms in-process).
+
+\begin{figure}[t]\centering
+\fig{f1-efsweep}{F1 control}
+\caption{F1 control, Profile S. Single-node hnswlib recall@10 vs.\ \texttt{efSearch} (3 runs per
+point) against the system's recall at \texttt{efSearch} 64 (dashed, min--max band).}
+\label{fig:efsweep}
+\end{figure}
+
+\subsection{F2: Retrievability freshness}
+\todo{results: F2 campaign (graph size 100k/500k, background insert rate 0/1k/4k/8k vectors/s,
+50 probes per rate, 3 runs). Report inclusion vs.\ retrievability lag p50/p99, censored probes.}
+
+\begin{figure}[t]\centering
+\fig{f2}{F2}
+\caption{F2, Profile S (one laptop, 4 shards $\times$ RF 2, hash). \todo{caption from f2.caption.txt}}
+\end{figure}
+
+\subsection{F3: Recovery time}
+\todo{results: F3 campaign (index 25k/100k/400k/1M, 10k-vector tail written while the replica is
+down, full replay vs.\ checkpoint + tail, 3 runs). Report the crossover.}
+
+\begin{figure}[t]\centering
+\fig{f3}{F3}
+\caption{F3, Profile S. \todo{caption}}
+\end{figure}
+
+\subsection{F4: Recall vs.\ fraction of shards reachable}
+\todo{results: F4 campaign (1M preloaded, 4$\to$1 shards reachable, hash vs.\ centroid, 3 runs).
+Report the per-query distribution, not only the mean.}
+
+\begin{figure}[t]\centering
+\fig{f4}{F4}
+\caption{F4, Profile S. \todo{caption}}
+\end{figure}
+
+\subsection{F5: Fan-out cost at fixed cores}
+\todo{results: F5 campaign ($N$ = 1/2/4/8, RF 2, hash vs.\ centroid, search every 4th step, 3 runs).
+First run (hash, $N=8$): recall 0.99995, p50/p99/p999 12.3/39.5/49.9\,ms, 8 shards touched per query.}
+
+\begin{figure}[t]\centering
+\fig{f5}{F5}
+\caption{F5, Profile S: fan-out cost at fixed total cores on one host, not scaling. \todo{caption}}
+\end{figure}
+
+\subsection{Predictions vs.\ outcomes}
+
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lp{0.38\columnwidth}p{0.36\columnwidth}@{}}
+\toprule
+Fig & Prediction & Outcome \\ \midrule
+F1 & System flat, $\approx$2 pts below single-node; rebuild sawtooth & Partly: flat and sawtooth
+  matched; ordering reversed (search effort) \\
+F2 & Retrievability lag grows with rate and size; inclusion $\ll$ retrievability & \todo{} \\
+F3 & Full replay linear through origin; checkpoint+tail shallower with intercept; they cross & \todo{} \\
+F4 & Hash $\approx y=x$; centroid bimodal per query & \todo{} \\
+F5 & p99 grows with $N$; hash faster than centroid & \todo{} \\
+\bottomrule
+\end{tabular}
+\caption{Pre-registered predictions (\texttt{docs/predictions.md}) against outcomes.}
+\label{tab:pred}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{One host.} Every result is from $N$ simulated nodes on one laptop. Network
+        latency between shards is container networking, and F5 measures fan-out cost at fixed
+        total cores, not horizontal scaling. The design and deployment files support a multi-host
+        Swarm profile; we did not run campaigns on it.
+  \item \textbf{Scale.} One million vectors (peak live set 334k) is a slice, not ``massive''. We
+        used the slice the hardware supports and report curves rather than points.
+  \item \textbf{Dataset.} SIFT is a classic descriptor dataset, not a modern embedding
+        distribution~\cite{vibe2025}.
+  \item \textbf{Baselines.} We compare against single-node hnswlib and periodic rebuild, not
+        against a live SPFresh or FreshDiskANN deployment.
+  \item \textbf{Runtime levers.} Searches use a 1,000-query subset, and F5 searches every fourth
+        search step; both are recorded in every run's manifest.
+  \item \textbf{Not built.} Partition moves under load (F6) were cut for time, so we make no
+        claim about rebalancing.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------------
+\section{Conclusion}
+
+Treating the log as the source of truth and the index as derived state gives a distributed vector
+store replication, recovery and a freshness clock from one mechanism. On a streaming runbook its
+recall stays flat where periodic rebuilds saw-tooth, and the router tells the client exactly how
+much of the index answered. \todo{one sentence per F2--F5 finding.}
+
+\paragraph{Future work.} A spectrum of consistency levels on the freshness floor; partition
+moves and shard splitting under load; a re-embedding (model change) scenario; comparison with a
+production vector database such as Qdrant; multi-host campaigns.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
