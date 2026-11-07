@@ -43,7 +43,7 @@ state rebuilt by replaying the log.
   section + abstract F5 sentence, README F5 row, run `make demo` and `make check`, verify refs.
 - **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
-  Evaluation F2–F5 and abstract results are `\todo` until data lands; refs marked VERIFY need
+  Evaluation F5 and the abstract's F5 sentence are `\todo` until data lands; refs marked VERIFY need
   checking. demo.sh/reproduce.sh not yet run end to end. Weekly notes missing for most weeks.
   `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
