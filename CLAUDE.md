@@ -37,14 +37,13 @@ state rebuilt by replaying the log.
   F2 inclusion polls only partition owners; F2 fails if the background inserter runs out of ids;
   F3 recall sampled in a thread, stamped on completion, `--recovery-queries 100`. F2 grid: 100k
   (0/1k/4k/8k) + 300k (0/1k/4k; 8k saturates past ~370k). F3 sizes 25k/100k/400k/990k.
-- **F5 running (started 2026-11-07 ~02:40 UTC, ~17 h):** scratchpad `all5.sh` → `f5.sh`, log `f5.log`.
-  `make render/up SET="VS_SHARD_COUNT=8 VS_PLACEMENT_MODE=centroid"` overrides profile.env keys.
-  Do not run tests/builds while it runs. After it: `make figures`, F5 outcome row + paper F5
-  section + abstract F5 sentence, README F5 row, run `make demo` and `make check`, verify refs.
+- **F5 done (2026-11-07):** 24 runs, drawn, outcome row filled (contradicted: latency falls with N up
+  to 4 under per-container CPU caps; centroid 2–2.5× faster at recall 0.951). All five figures and
+  every paper section are written; `check-abstract.sh` passes; refs verified. Next: `make demo`,
+  `make check`, then week 4/5 (reproduce.sh end to end, paper polish, release tag).
 - **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
-  Evaluation F5 and the abstract's F5 sentence are `\todo` until data lands; refs marked VERIFY need
-  checking. demo.sh/reproduce.sh not yet run end to end. Weekly notes missing for most weeks.
+  demo.sh/reproduce.sh not yet run end to end. Weekly notes exist for weeks 1–3.
   `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;

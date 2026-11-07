@@ -93,7 +93,7 @@ table there also lists the predictions that were wrong.
 | F2: retrievability freshness | Retrievability p50 20 ms at rest, 184 ms (p99 921 ms) at 8k inserts/s, with a knee once ingest exceeds sustained throughput (~370k vectors at 8k/s). Surprise: at low load a vector is searchable *before* its applied offset moves, because offsets advance per fetch, so offsets are a conservative freshness clock. |
 | F3: recovery time | Checkpoint + log-tail replay: 5–9 s at every size. Full replay: linear, 204 s for a 250k-vector replica. The lines cross near 19k vectors. |
 | F4: recall vs. shards reachable | Same mean recall for both placements (0.25 with 1 of 4 shards), very different distributions: hash loses evenly (y = x); centroid leaves 46% of queries with recall < 0.1. The router's `coverage` matched the fraction reachable in every query. |
-| F5: fan-out cost at fixed cores | *campaign running* |
+| F5: fan-out cost at fixed cores | Contradicted the prediction: with one sequential client, adding shards *lowered* latency up to N = 4 (hash p99 35.9 → 22.1 ms), because each container is CPU-capped and fan-out buys parallelism; the cost shows only at N = 8, once the host's cores are oversubscribed. Centroid is 2–2.5× faster than hash at every N, at recall 0.951 vs 0.99997 (probe 8): a trade-off, not a free win. |
 
 The paper is in `paper/main.tex`, with figures in `paper/figures/`.
 
