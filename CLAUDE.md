@@ -30,10 +30,18 @@ state rebuilt by replaying the log.
   `eval/tests/test_m11.py`. No f6.py (F6 cut).
 - **F1 done (2026-11-06):** 3 system runs (recall 0.99997) + baselines + single-node ef sweep
   (`f1-efsweep`: 0.983 → 0.9996 at ef 512), drawn in `paper/figures/`; outcome row filled in
-  `docs/predictions.md` (system > single-node is search effort, ADR-003). Open: owner's call on
-  whether the week-2 ±1% exit check passes.
-- Next: the campaigns (F2–F5; time one F5 run first), then M12 paper (required). F5 and
-  system F1 campaigns use `--search-every 4` (lever 1) except F1's 3 system runs. `cloud_vm` backend only if Profile C is used.
+  `docs/predictions.md` (system > single-node is search effort, ADR-003). Week-2 ±1% exit check:
+  passed (owner, 2026-11-06).
+- **Campaigns (started 2026-11-06):** `make render/up SET="VS_SHARD_COUNT=8 VS_PLACEMENT_MODE=centroid"`
+  overrides profile.env keys. One F5 run (hash N=8, `--search-every 4`) = 56 min, so the full
+  24-run F5 grid fits (~17 h). Queue, serial: F3 (25k/100k/400k/1M × full/ckpt × 3, 10k tail,
+  `--fault stop`), F4 (hash/centroid × 3, 1M), F2 (preload 100k/500k × 3, rates 0/1k/4k/8k), then F5.
+  `scripts/reproduce.sh` has the exact command lines.
+- **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
+  laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
+  Evaluation F2–F5 and abstract results are `\todo` until data lands; refs marked VERIFY need
+  checking. demo.sh/reproduce.sh not yet run end to end. Weekly notes missing for most weeks.
+  `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
   ADR-008 adds `IndexSidecar.SearchMany` and the optional `index.MultiSearcher`, which cut
