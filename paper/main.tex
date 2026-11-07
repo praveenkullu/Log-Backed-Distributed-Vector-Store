@@ -401,7 +401,12 @@ F5 & p99 grows with $N$; hash faster than centroid & \todo{} \\
 Treating the log as the source of truth and the index as derived state gives a distributed vector
 store replication, recovery and a freshness clock from one mechanism. On a streaming runbook its
 recall stays flat where periodic rebuilds saw-tooth, and the router tells the client exactly how
-much of the index answered. \todo{one sentence per F2--F5 finding.}
+much of the index answered. A write becomes searchable in tens of milliseconds until ingest
+nears what the cluster sustains, and the applied offset is a conservative clock for it: it can
+trail searchability, never lead it. Checkpoints bound recovery to seconds at every index size we
+tried, where full replay grows linearly. Under partial availability the choice of placement does
+not change how much recall is lost on average, only who loses it: everyone a little under hash,
+some users everything under centroid. \todo{one sentence for the F5 finding.}
 
 \paragraph{Future work.} A spectrum of consistency levels on the freshness floor; partition
 moves and shard splitting under load; a re-embedding (model change) scenario; comparison with a
