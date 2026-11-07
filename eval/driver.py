@@ -81,6 +81,8 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     fl.add_argument("--recall-target", type=float, default=0.9, help="f3: recall@10 that counts as recovered")
     fl.add_argument("--sample-ms", type=float, default=200.0, help="f3: applied-offset sampling period")
     fl.add_argument("--recall-every-s", type=float, default=2.0, help="f3: recall sampling period")
+    fl.add_argument("--recovery-queries", type=int, default=100,
+                    help="f3: queries per in-recovery recall sample (each one competes with the replay)")
     fl.add_argument("--recovery-timeout-s", type=float, default=3600.0)
     fl.add_argument("--reachable", help="f4: reachable shard counts to sweep, e.g. 4,3,2,1 (default N..1)")
     fl.add_argument("--kill-seed", type=int, help="f4: seed for the order shards fail in (default: run index)")
@@ -232,7 +234,8 @@ def fault_run(args, cfg, t: Target, w: RunWriter, man: dict, notes: list[str], p
     notes += [f"preload={args.preload}", f"queries={len(queries)}"]
     if args.figure == "f3":
         notes += [f"recovery={recovery_mode(cfg)}", f"victim={args.victim}", f"fault={args.fault}",
-                  f"tail={args.tail}", f"downtime_s={args.downtime_s}", f"recall_target={args.recall_target}"]
+                  f"tail={args.tail}", f"downtime_s={args.downtime_s}", f"recall_target={args.recall_target}",
+                  f"recovery_queries={args.recovery_queries}"]
     else:
         sweep = [int(x) for x in args.reachable.split(",")] if args.reachable else list(range(shards, 0, -1))
         seed = r if args.kill_seed is None else args.kill_seed
@@ -249,7 +252,7 @@ def fault_run(args, cfg, t: Target, w: RunWriter, man: dict, notes: list[str], p
                           base=base, preloaded=args.preload, pending=pending, tail=args.tail,
                           downtime_s=args.downtime_s, queries=queries, recall_target=args.recall_target,
                           period_s=args.sample_ms / 1000, recall_every_s=args.recall_every_s,
-                          timeout_s=args.recovery_timeout_s)
+                          timeout_s=args.recovery_timeout_s, recall_queries=args.recovery_queries)
         gt = full_gt(base, args.preload, queries)
         return run_f4(t, w, f, shards=shards, rf=rf, sweep=sweep, order=order, preloaded=args.preload,
                       queries=queries, gt=gt, placement_mode=pmap.mode, settle_timeout_s=args.settle_timeout_s)

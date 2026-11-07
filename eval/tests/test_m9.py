@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import grpc
 import numpy as np
@@ -274,10 +275,15 @@ def test_recovery_sampling(tmp_path):
         state["n"] += 1
         return None if state["n"] < 3 else {0: min(100, 20 * state["n"]), 1: 50}
 
-    recalls = iter([0.0, 0.5, 0.95, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99])
+    recalls = iter([0.0, 0.5, 0.95])
+
+    def recall():
+        time.sleep(0.01)
+        return next(recalls, 0.99)
+
     out = recovery.sample_recovery(w, mode="checkpoint_tail", poll=poll, target={0: 100, 1: 50}, index_size=150,
-                                   recall=lambda: next(recalls), recall_target=0.98, t0_us=client.mono_us(),
-                                   period_s=0, recall_every_s=0)
+                                   recall=recall, recall_target=0.98, t0_us=client.mono_us(),
+                                   period_s=0.001, recall_every_s=0)
     w.close()
     rec = records(w.dir, "recovery.jsonl")
     for r in rec:
@@ -287,6 +293,32 @@ def test_recovery_sampling(tmp_path):
     assert rec[first_caught - 1]["applied_offset"] < 150 <= rec[first_caught]["applied_offset"]
     assert out["caught_up_us"] is not None and out["recall_met_us"] is not None
     assert rec[-1]["caught_up"] and rec[-1]["recall_target_met"]
+
+
+def test_slow_recall_does_not_stall_offset_sampling(tmp_path):
+    """A recall sample that takes long (a busy replaying replica) must not hold up offset
+    sampling, and its value is stamped when it completes, never when it started."""
+    w = writers.RunWriter(str(tmp_path / "run"))
+    t0 = client.mono_us()
+    state = {"n": 0}
+
+    def poll():
+        state["n"] += 1
+        return {0: min(100, state["n"])}
+
+    def slow_recall():
+        time.sleep(0.5)
+        return 0.99
+
+    out = recovery.sample_recovery(w, mode="full_replay", poll=poll, target={0: 100}, index_size=100,
+                                   recall=slow_recall, recall_target=0.9, t0_us=t0, period_s=0.002,
+                                   recall_every_s=0)
+    w.close()
+    rec = records(w.dir, "recovery.jsonl")
+    assert out["caught_up_us"] < 400_000          # offsets kept being sampled during the slow recall
+    assert out["recall_met_us"] >= 500_000        # the first recall finished after 0.5 s
+    first = next(r for r in rec if r["recall_at_10"] is not None)
+    assert first["t_us"] >= 500_000
 
 
 def test_exact_gt_matches_m7_ground_truth(dataset):

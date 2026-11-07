@@ -467,4 +467,5 @@ def test_f3_full_replay_recovery(dataset, tmp_path, fake_env):
     caught = next(r["t_us"] for r in rec if r["caught_up"])
     # The whole log (2400 records, both shards' partitions interleaved) replays at `rate`.
     assert 0.2 * 2400 / rate * 1e6 < caught < 2400 / rate * 1e6 + 1.0e6
-    assert rec[0]["recall_at_10"] is not None and rec[0]["recall_at_10"] < 0.99
+    first = next(r["recall_at_10"] for r in rec if r["recall_at_10"] is not None)  # stamped on completion
+    assert first < 0.99

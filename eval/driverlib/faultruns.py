@@ -46,7 +46,7 @@ def recovery_mode(cfg: dict) -> str:
 def run_f3(t: Target, w: RunWriter, faults, *, cfg: dict, pmap, victim: str, victim_addr: str, fault: str,
            base: np.ndarray, preloaded: int, pending: dict[int, int], tail: int, downtime_s: float,
            queries: np.ndarray, recall_target: float, period_s: float, recall_every_s: float,
-           timeout_s: float) -> dict:
+           timeout_s: float, recall_queries: int = 100) -> dict:
     shard_id = victim.rsplit("-r", 1)[0]
     sidecar = victim.replace("shard-", "sidecar-", 1)
     owned = sorted(int(p) for p, s in pmap.partition_to_shard.items() if s == shard_id)
@@ -69,6 +69,7 @@ def run_f3(t: Target, w: RunWriter, faults, *, cfg: dict, pmap, victim: str, vic
     ids = np.arange(live)
     parts = Placer(pmap.mode, int(cfg["VS_PARTITIONS"]), t.namespace, centroids).partition_of(ids, base[:live])
     mine = ids[np.isin(parts, owned)]
+    queries = queries[:recall_queries]  # in-recovery recall: fewer searches competing with the replay
     truth = exact_gt(mine, np.asarray(base[mine]), queries)
     target = {p: pending.get(p, 0) for p in owned}
     log.info("F3 %s: %s (%s) owns %d partitions, %d live vectors, target %d records", mode, victim, fault,

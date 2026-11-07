@@ -13,6 +13,7 @@ has reached its target.
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 
@@ -66,28 +67,53 @@ def sample_recovery(w: RunWriter, *, mode: str, poll: Callable[[], dict[int, int
 
     poll returns the replica's {partition: applied} or None while it is unreachable; target is
     {partition: next offset it must reach}. t0_us is the driver-monotonic recovery start (the
-    restart event). Returns {"caught_up_us", "recall_met_us"} (None if never reached)."""
+    restart event). Returns {"caught_up_us", "recall_met_us"} (None if never reached).
+
+    Recall runs in its own thread. A recall sample is many searches against a replica that is
+    busy replaying, so it can take minutes; sampled inline it stalled offset sampling (caught_up
+    was seen late) and was stamped with its start time (recall_met looked early). Each recall
+    value is written on the first row after it COMPLETES, so recall_met is never early."""
     want = sum(target.values())
     caught_us = met_us = None
-    next_recall = 0.0
+    done = threading.Event()
+    results: list[float] = []
+    failure: list[BaseException] = []
+    lock = threading.Lock()
+
+    def recaller() -> None:
+        try:
+            while not done.is_set():
+                r = recall()
+                with lock:
+                    results.append(r)
+                done.wait(recall_every_s)
+        except BaseException as e:  # surfaced below: a dead sampler must not look like no recovery
+            failure.append(e)
+
+    th = threading.Thread(target=recaller, daemon=True)
+    th.start()
     deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
-        offs = poll() or {}
-        now = mono_us() - t0_us
-        applied = sum(min(offs.get(p, 0), o) for p, o in target.items())
-        caught = bool(offs) and all(offs.get(p, -1) >= o for p, o in target.items())
-        r = None
-        if time.monotonic() >= next_recall or (caught and caught_us is None):
-            r = recall()
-            next_recall = time.monotonic() + recall_every_s
-        if caught and caught_us is None:
-            caught_us = now
-        if r is not None and r >= recall_target and met_us is None:
-            met_us = now
-        w.write("recovery.jsonl", {"t_us": now, "mode": mode, "index_size": index_size, "applied_offset": applied,
-                                   "target_offset": want, "recall_at_10": r, "caught_up": caught_us is not None,
-                                   "recall_target_met": met_us is not None})
-        if caught_us is not None and met_us is not None:
-            break
-        time.sleep(period_s)
+    try:
+        while time.monotonic() < deadline:
+            if failure:
+                raise RuntimeError("recall sampling failed") from failure[0]
+            offs = poll() or {}
+            now = mono_us() - t0_us
+            applied = sum(min(offs.get(p, 0), o) for p, o in target.items())
+            caught = bool(offs) and all(offs.get(p, -1) >= o for p, o in target.items())
+            with lock:
+                r = results[-1] if results else None
+                results.clear()
+            if caught and caught_us is None:
+                caught_us = now
+            if r is not None and r >= recall_target and met_us is None:
+                met_us = now
+            w.write("recovery.jsonl", {"t_us": now, "mode": mode, "index_size": index_size, "applied_offset": applied,
+                                       "target_offset": want, "recall_at_10": r, "caught_up": caught_us is not None,
+                                       "recall_target_met": met_us is not None})
+            if caught_us is not None and met_us is not None:
+                break
+            time.sleep(period_s)
+    finally:
+        done.set()
     return {"caught_up_us": caught_us, "recall_met_us": met_us}
