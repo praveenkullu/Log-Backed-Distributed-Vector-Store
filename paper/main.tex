@@ -114,7 +114,7 @@ steps whose ground truth is recomputed over the live set at every search step. W
 \paragraph{Single-node streaming ANN.} FreshDiskANN~\cite{singh2021freshdiskann} introduced
 streaming inserts and deletes for graph indexes with a merge-based consolidation. SPFresh~\cite{xu2023spfresh}
 replaces global rebuilds with LIRE, a local split/merge/reassign protocol. IP-DiskANN~\cite{ipdiskann2025},
-LSM-VEC~\cite{lsmvec2025} and UBIS~\cite{ubis} continue the line. All of them improve the
+LSM-Vec~\cite{lsmvec2025} and UBIS~\cite{ubis} continue the line. All of them improve the
 \emph{index}; we treat the index as a black box and study the layer around it. Our per-partition
 graphs could be replaced by any of them.
 
