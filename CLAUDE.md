@@ -39,11 +39,12 @@ state rebuilt by replaying the log.
   (0/1k/4k/8k) + 300k (0/1k/4k; 8k saturates past ~370k). F3 sizes 25k/100k/400k/990k.
 - **F5 done (2026-11-07):** 24 runs, drawn, outcome row filled (contradicted: latency falls with N up
   to 4 under per-container CPU caps; centroid 2–2.5× faster at recall 0.951). All five figures and
-  every paper section are written; `check-abstract.sh` passes; refs verified. Next: `make demo`,
-  `make check`, then week 4/5 (reproduce.sh end to end, paper polish, release tag).
+  every paper section are written; `check-abstract.sh` passes; refs verified; `make check` green and `make demo` passes on the real
+  stack (2026-11-07, ~25 s). Next, week 4/5: reproduce.sh end to end (~40 h of machine time),
+  paper polish on Overleaf, code freeze and release tag.
 - **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
-  demo.sh/reproduce.sh not yet run end to end. Weekly notes exist for weeks 1–3.
+  reproduce.sh not yet run end to end. Weekly notes exist for weeks 1–3.
   `cloud_vm` backend only if Profile C is used.
 - ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
