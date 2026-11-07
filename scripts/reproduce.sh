@@ -72,7 +72,7 @@ if want f2; then
 fi
 
 if want f3; then
-  for size in 25000 100000 400000 1000000; do for mode in full ckpt; do for r in 1 2 3; do
+  for size in 25000 100000 400000 990000; do for mode in full ckpt; do for r in 1 2 3; do
     ivl=300; [ $mode = full ] && ivl=0
     log "F3 $mode $size run $r/3"; fresh VS_CHECKPOINT_INTERVAL_SEC=$ivl
     drive $FAULTS run --rm -T driver --profile single --figure f3 --data /dataset --preload $size --tail 10000 \
