@@ -32,11 +32,15 @@ state rebuilt by replaying the log.
   (`f1-efsweep`: 0.983 → 0.9996 at ef 512), drawn in `paper/figures/`; outcome row filled in
   `docs/predictions.md` (system > single-node is search effort, ADR-003). Week-2 ±1% exit check:
   passed (owner, 2026-11-06).
-- **Campaigns (started 2026-11-06):** `make render/up SET="VS_SHARD_COUNT=8 VS_PLACEMENT_MODE=centroid"`
-  overrides profile.env keys. One F5 run (hash N=8, `--search-every 4`) = 56 min, so the full
-  24-run F5 grid fits (~17 h). Queue, serial: F3 (25k/100k/400k/1M × full/ckpt × 3, 10k tail,
-  `--fault stop`), F4 (hash/centroid × 3, 1M), F2 (preload 100k/500k × 3, rates 0/1k/4k/8k), then F5.
-  `scripts/reproduce.sh` has the exact command lines.
+- **F2, F3, F4 done (2026-11-07):** drawn in `paper/figures/`, outcome rows in `docs/predictions.md`,
+  paper sections written. Week-3 exit check passed. Driver fixes from the data (all tested):
+  F2 inclusion polls only partition owners; F2 fails if the background inserter runs out of ids;
+  F3 recall sampled in a thread, stamped on completion, `--recovery-queries 100`. F2 grid: 100k
+  (0/1k/4k/8k) + 300k (0/1k/4k; 8k saturates past ~370k). F3 sizes 25k/100k/400k/990k.
+- **F5 running (started 2026-11-07 ~02:40 UTC, ~17 h):** scratchpad `all5.sh` → `f5.sh`, log `f5.log`.
+  `make render/up SET="VS_SHARD_COUNT=8 VS_PLACEMENT_MODE=centroid"` overrides profile.env keys.
+  Do not run tests/builds while it runs. After it: `make figures`, F5 outcome row + paper F5
+  section + abstract F5 sentence, README F5 row, run `make demo` and `make check`, verify refs.
 - **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
   Evaluation F2–F5 and abstract results are `\todo` until data lands; refs marked VERIFY need
