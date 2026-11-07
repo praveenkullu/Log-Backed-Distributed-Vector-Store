@@ -1,0 +1,457 @@
+% Chapter 3: Research Design and Methodology (LTU MCS7033 report).
+% Fragment for a report/book class: \input{chapter3-methodology} after Chapter 2. Citation keys are
+% from refs.bib. In the two-column article (main.tex) \chapter does not exist; use \section there.
+% Every number here is taken from docs/predictions.md and paper/main.tex; do not edit one without
+% the other.
+\providecommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\chapter{Research Design and Methodology}\label{ch:method}
+
+This chapter states what the project set out to learn, the method chosen to learn it, and why
+that method was preferred over the alternatives. It then describes the system built as the
+research instrument, the data, the workload, the five experiments and the measurement procedure,
+and the steps taken to keep the results honest. It closes with the notion of original research:
+what in this work is new, what is deliberately not, and why the team was in a position to do it.
+
+% ---------------------------------------------------------------------------------------------
+\section{Research goals}\label{sec:method-goals}
+
+The literature reviewed in Chapter~2 leaves a clear gap. Streaming updates to approximate nearest
+neighbour (ANN) indexes are well studied on one machine~\cite{singh2021freshdiskann,xu2023spfresh,ipdiskann2025,lsmvec2025,ubis},
+and distributed vector search is beginning to be studied for throughput~\cite{batann2026}. What
+happens to a \emph{distributed} index while it is being updated and while parts of it fail has
+not been measured. In particular we found no published curve of recall against the fraction of
+shards reachable, no accepted definition of when a written vector counts as visible to
+similarity search, and no measurement of how recovery time of a vector-index replica scales with
+its size.
+
+The overall goal follows from that gap and from the course brief, which asks for a distributed
+system that stores and processes large data volumes with high performance, fault tolerance and
+reliability:
+
+\begin{quote}
+Design, build and evaluate a distributed vector store that treats a durable log as the source of
+truth and the sharded index as derived state, and characterise what that design guarantees about
+recall, freshness and recovery while data changes and machines fail.
+\end{quote}
+
+We split the goal into five research questions. Each maps to one experiment (F1--F5), so every
+question ends in a figure.
+
+\begin{description}
+  \item[RQ1 (F1): stability under updates.] Does a sharded index maintained by replaying a log
+    keep recall@10 stable over a long stream of inserts and deletes without periodic global
+    rebuilds, and how does it compare with one hnswlib index on one node and with periodic
+    rebuilding?
+  \item[RQ2 (F2): freshness.] How long after a write is a vector actually returned by a search
+    for it, how does that lag depend on the insert rate and the size of the graph, and how does
+    it relate to the cheaper signal of the replica's applied log offset?
+  \item[RQ3 (F3): recovery.] How does the time to recover a failed replica grow with the size of
+    its index, for full log replay versus checkpoint plus log-tail replay, and at what size does
+    checkpointing start to pay off?
+  \item[RQ4 (F4): partial availability.] When some shards are unreachable, how much recall does
+    a query lose, and how does the partition placement policy (hash or centroid) change the
+    distribution of that loss across queries?
+  \item[RQ5 (F5): fan-out cost.] At a fixed number of cores, what does it cost in latency and
+    throughput to spread the index over more shards, under each placement policy?
+\end{description}
+
+A sixth question, the recall cost of moving a partition between shards while serving (F6), was
+planned as a stretch goal and cut at the schedule re-baseline in week four. We make no claim
+about rebalancing.
+
+% ---------------------------------------------------------------------------------------------
+\section{Research approach}\label{sec:method-approach}
+
+\subsection{Experimental systems research}
+
+The project follows the method of experimental computer systems research: build a working
+system that embodies a design, then measure it under controlled workloads and controlled faults.
+The system is both the artefact (a design that others can reuse) and the instrument (the thing
+whose behaviour answers RQ1--RQ5). The work is quantitative and comparative. Each research
+question is answered by varying one or two independent variables while holding the rest fixed,
+and by comparing the system against a baseline or against itself under a second configuration
+(Table~\ref{tab:method-design}).
+
+The approach has three properties that shaped every later choice.
+
+\begin{enumerate}
+  \item \textbf{The contribution is the distributed layer, not the index.} The ANN index is
+    hnswlib~\cite{malkov2018hnsw}, used unmodified. This keeps the measured effects attributable
+    to sharding, replication, routing and recovery rather than to a new graph algorithm, and it
+    means any of the single-node streaming indexes in Chapter~2 could later replace the per-partition
+    graphs.
+  \item \textbf{Predictions are registered before data exists.} On day one, before any
+    implementation code, the team wrote down the expected shape of every figure, what
+    would count as a finding rather than a demonstration, and what result would falsify the
+    prediction (\texttt{docs/predictions.md}, committed and signed before the first line of
+    code). The file is append-only: outcomes are added, predictions are never edited. This is the
+    project's main defence against reading the data to fit the story, and the results chapter reports every
+    prediction against its outcome, including the three that were partly or wholly wrong.
+  \item \textbf{Measurements are distributions, not points.} Every latency is reported as
+    p50/p99/p999, every point has at least three independent runs with the spread shown, and
+    where the per-query distribution is the finding (F4) it is plotted directly instead of the
+    mean.
+\end{enumerate}
+
+\subsection{Alternatives considered}
+
+Several other ways of answering the same questions were considered and rejected. They are
+recorded here because the reasons explain the shape of the method.
+
+\paragraph{Analytical modelling or simulation instead of a built system.} Recall in a graph
+index depends on how a greedy walk navigates a graph shaped by insertion order and tombstones.
+That behaviour has no closed form, and a simulator would have to reimplement HNSW to be
+faithful, at which point it is a system. The course brief also requires a built and evaluated
+running system. Simple models are still used, but as predictions to test (for example, F3's
+``full replay time is index size divided by insert throughput''), not as results.
+
+\paragraph{Measuring an existing vector database.} Milvus, Weaviate and Qdrant shard and
+replicate collections, so measuring them would have been cheaper than building. We rejected it
+for two reasons. First, the quantities we need are internal: the applied log offset of each
+replica, the choice between full and checkpointed recovery, the partition placement function,
+and which partitions a degraded answer is missing. These products do not expose them or let them
+be varied independently. Second, a measurement study of someone else's system was explicitly
+ruled out as a project type. A comparison with Qdrant remains future work.
+
+\paragraph{Building a new streaming index.} Single-node dynamic ANN is a crowded field
+(FreshDiskANN, SPFresh, IP-DiskANN, LSM-Vec, UBIS and others). A new index would have been the
+seventh entry and would have mixed algorithmic effects into a distributed-systems question.
+
+\paragraph{Consensus replication instead of a log.} Replicas could have been kept consistent
+with a protocol such as Raft. A log-backed design~\cite{kreps2013log,kleppmann2017ddia} gives the
+same replication with less mechanism: each replica is an independent consumer of one ordered
+log, and two replicas that have applied the same offsets hold the same logical index. The log
+also gives recovery (replay) and a freshness clock (offsets) for free, so one mechanism answers
+RQ2 and RQ3. The cost is a dependence on the broker's own durability, which we accept as the
+broker's job.
+
+\paragraph{A static benchmark instead of a streaming runbook.} Classic ANN benchmarks build an
+index once and query it. That cannot show the update problem at all. We adopted the NeurIPS'23
+Big-ANN streaming track's runbook format~\cite{simhadri2024neurips23,bigannbench}, in which
+inserts, deletes and searches interleave and ground truth is recomputed over the live set at every
+search step.
+
+\paragraph{A multi-host cluster instead of one machine.} Running each node on its own machine
+would measure real network effects. The team had one laptop for the campaigns and a cloud
+budget too small for roughly 40 hours of campaign time. We therefore run $N$ CPU-limited containers on
+one host (Profile~S), state that in every caption, and treat it as a threat to external validity
+(\S\ref{sec:method-validity}). The same deployment file runs on a Docker Swarm, so the
+experiments can be repeated across hosts without code changes.
+
+% ---------------------------------------------------------------------------------------------
+\section{The research instrument: system design}\label{sec:method-system}
+
+The implementation is described in the next chapter; this section covers only the design choices
+that the method depends on.
+
+\paragraph{Log and virtual partitions.} Every write is a protobuf record (insert or delete,
+keyed by namespace and id) appended to one Redpanda topic with $P = 64$ partitions. Shards own
+sets of partitions, so the shard count is an experimental variable (F5) that changes without
+re-partitioning the log.
+
+\paragraph{Placement policy, the main independent variable.} Under \emph{hash} placement a
+vector goes to partition $\mathrm{hash}(\mathit{id}) \bmod P$, so every neighbourhood is spread
+over every shard and every query visits all of them. Under \emph{centroid} placement a vector
+goes to the partition of its nearest of 64 k-means centroids, fitted offline once and never
+refitted, and a query visits only the shards owning its 8 nearest partitions (\texttt{probe} =
+8). The two policies are the two arms of F4 and F5.
+
+\paragraph{Replicas, checkpoints and recovery.} Each shard has two replicas. Each replica
+consumes its partitions in offset order, applies them to one HNSW graph per partition (ADR-003),
+and tracks an applied offset per partition. It can snapshot its graphs together with those
+offsets; on restart it loads the newest snapshot and replays the log from the recorded offsets,
+or from the start if there is none. Whether checkpoints are taken is a deployment setting, which
+makes recovery mode a clean independent variable for F3.
+
+\paragraph{Degraded-coverage contract.} The router fans a query out to one replica per needed
+shard and merges the top-$k$ lists. If a shard has no live replica the query still answers and
+reports \texttt{coverage}, \texttt{missing\_partitions} and \texttt{degraded}; a client that
+cannot accept partial results sets \texttt{min\_coverage} and receives an error instead. This
+contract is what makes RQ4 measurable: the system reports how much of the index answered, and
+the harness can check that report against the fraction of shards it actually killed.
+
+\paragraph{Two operational freshness definitions.} RQ2 needs a definition of visibility. A write
+at offset $o$ in partition $p$ is \emph{included} once an owning replica's applied offset for
+$p$ exceeds $o$. It is \emph{retrievable} once a search using the vector itself as the query
+returns its id in the top 10. Inclusion is what a key-value store would call visibility;
+retrievability is what a user experiences. Both are measured from the client, so F2 can compare
+them directly.
+
+\paragraph{Fixed index parameters.} HNSW uses $M = 16$, \texttt{efConstruction} = 200 and
+\texttt{efSearch} = 64 throughout, for the system and the baselines alike. The index capacity is
+sized from the peak live set plus unreclaimed tombstones, and an index that runs out of capacity
+fails loudly rather than dropping vectors, so no result can be inflated by silently lost writes.
+
+% ---------------------------------------------------------------------------------------------
+\section{Data and workload}\label{sec:method-data}
+
+\paragraph{Dataset.} We use SIFT1M~\cite{jegou2011pq}: one million 128-dimensional descriptors
+under Euclidean distance, with 10,000 queries. SIFT was chosen because it is the base of the
+Big-ANN streaming runbooks, its exact ground truth is cheap to compute on a laptop, and it is the
+dataset the single-node streaming literature reports on, which makes our curves comparable to
+theirs. Its weakness is that it is not a modern embedding distribution~\cite{vibe2025}; we
+return to this under validity.
+
+\paragraph{Runbook.} We adapted the NeurIPS'23 streaming ``final'' runbook to the 1M slice. Rows
+are grouped by k-means cluster so that, as in the original, the stream inserts and deletes one
+region of the space at a time, which is the adversarial case for both graph maintenance and
+centroid placement. The runbook has 1,280 steps (320 insert, 320 delete and 640 search steps),
+999,847 inserts and 908,588 deletes, with a peak live set of 334,250 vectors.
+
+\paragraph{Queries and ground truth.} Search steps use a fixed subset of 1,000 queries. Ground
+truth is exact top-10 over the vectors live at that step, computed offline with brute-force
+search and stored with the dataset (\texttt{gt-q1000}). The 1,000-query subset is one of the
+runtime levers fixed in advance in the project plan (\S\ref{sec:method-budget}); it is recorded in
+every run's manifest.
+
+\paragraph{Why this scale.} One million vectors is a slice, not ``massive'' data. The course brief
+asks for large volumes, and the honest response on one laptop is to run a recognised
+billion-scale benchmark format at the size the hardware supports and to report curves over size
+and load rather than one point. F2 varies graph size, F3 varies index size from 25k to 990k
+vectors, and F5 varies shard count, so each finding is a trend rather than a single measurement.
+
+% ---------------------------------------------------------------------------------------------
+\section{Experimental design}\label{sec:method-experiments}
+
+Table~\ref{tab:method-design} summarises the five experiments. Unless stated, the cluster is
+4 shards $\times$ 2 replicas with hash placement, and every configuration is run three times, each
+on a freshly created, empty cluster.
+
+\begin{table*}[t]\centering\small
+\begin{tabular}{@{}l p{0.17\textwidth} p{0.2\textwidth} p{0.2\textwidth} p{0.27\textwidth}@{}}
+\toprule
+ & Question & Independent variables & Dependent variables & Comparison and runs \\ \midrule
+F1 & RQ1 stability & Runbook step & Recall@10; query latency p50/p99/p999 & Single-node hnswlib; periodic rebuild every 64/128/256 steps; control sweep of single-node \texttt{efSearch} 128--1024. 3 runs each \\
+F2 & RQ2 freshness & Background insert rate (0/1k/4k/8k per s); graph size (100k, 300k) & Retrievability lag; inclusion lag (p50/p99) & Inclusion vs.\ retrievability; 50 probes per rate, 3 runs per size \\
+F3 & RQ3 recovery & Index size (25k/100k/400k/990k); recovery mode & Time to catch up; time until the replica's recall $\geq$ 0.9 & Full replay vs.\ checkpoint + tail. 3 runs per point (24 runs) \\
+F4 & RQ4 partial availability & Shards reachable (4/3/2/1 of 4); placement & Per-query recall@10 against full ground truth; reported coverage & Hash vs.\ centroid, 1M vectors loaded. 3 runs per mode \\
+F5 & RQ5 fan-out cost & Shard count $N$ (1/2/4/8) at fixed cores; placement & QPS; latency p50/p99/p999; shards touched; recall & Hash vs.\ centroid. 3 runs per point (24 runs) \\
+\bottomrule
+\end{tabular}
+\caption{Experimental design. All runs on Profile~S (one laptop, CPU-limited containers).}
+\label{tab:method-design}
+\end{table*}
+
+\paragraph{F1: recall under streaming updates.} The system replays the whole runbook and answers
+every search step through the router. The two baselines run the same runbook in one process:
+single-node hnswlib applies every update to one graph, and periodic rebuild builds a fresh graph
+every 64, 128 or 256 steps and answers from the last build in between, which is the industry
+pattern the system is meant to replace. When the system came out above single-node, the
+direction a measurement error would flatter, we added a control: the unchanged single-node
+harness with larger \texttt{efSearch}, to test whether the gap was search effort.
+
+\paragraph{F2: freshness.} A probe client writes one vector and then polls two signals at once:
+the applied offsets of the replicas that own its partition (inclusion) and a search with the
+vector itself (retrievability). A second producer inserts background vectors at a fixed rate.
+Probes that never become retrievable within the timeout are kept as censored values rather than
+dropped (none timed out). Graph size is varied by preloading 100k or 300k vectors before the
+probes start.
+
+\paragraph{F3: recovery.} We preload the index, stop one replica and its sidecar, write a
+10,000-vector tail while it is down, restart it, and sample its applied offset every 200\,ms
+and its own recall in a separate thread. The replica owns a quarter of the partitions, so the
+four total sizes give it 8.75k, 27.5k, 102.5k and 250k vectors to recover. Recovery mode is
+switched by the checkpoint interval: 300\,s, or none for full replay. The prediction to test is a
+crossover: full replay a line through the origin, checkpoint plus tail a shallower line with an
+intercept.
+
+\paragraph{F4: partial availability.} With 1M vectors loaded we kill every replica of one shard
+at a time, in a seeded order, until 3, 2 and then 1 of the 4 shards are reachable, and run the
+1,000 queries at each step. Recall is computed against the \emph{full} ground truth, not against
+the surviving partitions, because what a client loses is the quantity of interest. We record
+every query's recall so that the distribution, not only the mean, can be compared between
+placement modes, and we record the router's reported coverage to check it against the true
+fraction reachable.
+
+\paragraph{F5: fan-out cost.} We vary the shard count while keeping 64 partitions, two replicas
+and the same host. Because every shard shares the same cores, this measures fan-out cost at fixed
+total cores, not horizontal scaling, and the captions say so. Queries come from one sequential
+client, so throughput is the inverse of mean latency. To fit the budget, F5 searches at every
+fourth search step (160 steps of 1,000 queries).
+
+\subsection{Environment}
+
+All experiments run on Profile~S: one laptop with an Intel i5-10210U (4 cores, 8 hardware
+threads), 15\,GiB of RAM and an SSD, running Redpanda, the shard processes, the hnswlib sidecars
+and the router as Docker containers with CPU limits (shard 0.5 CPU, sidecar 1.0, router 1.0,
+broker 1.0). Containers address each other by service name and take every timeout, batch size
+and limit from configuration, so the same code and the same Compose file run on one host or on a
+Swarm cluster. Each run starts from \texttt{docker compose down -v}: no index, checkpoint or log
+state survives from one run to the next.
+
+\subsection{Runtime budget}\label{sec:method-budget}
+
+The plan fixed in advance which levers could be pulled if the campaign did not fit the time
+available, and in what order: search every $m$-th step, use a 1,000-query subset, and use fewer
+rounds. One full system run of the runbook was timed in week two at 117 minutes, so F1 (which
+must be compared step by step with the baselines) searches every step, and F5 searches every
+fourth step. Three runs per point were kept everywhere. The levers used are written into each
+run's manifest, so a reader can see exactly which subset each number comes from.
+
+% ---------------------------------------------------------------------------------------------
+\section{Measurement and analysis}\label{sec:method-measurement}
+
+\paragraph{Client-side measurement.} Recall and every reported latency are computed in the
+evaluation harness, on the client, from one clock. Timestamps written by the producer into log
+records are kept for diagnostics only: on a multi-host deployment they would come from different
+clocks, and on one host they would still mix the producer's and the consumer's scheduling into
+the number being measured.
+
+\paragraph{Metrics.} Recall@10 is the fraction of the exact top 10 that a query returns, averaged
+over queries for a step and over steps for a run. Latency is wall-clock time per query at the
+client, reported as p50/p99/p999. Freshness lags are the times from the write
+to the first poll that observes inclusion or retrievability. Recovery time is the time from
+restart until the replica's applied offsets reach their targets (the end of the tail written while it
+was down), and
+separately until its recall over its own partitions reaches 0.9.
+
+\paragraph{Results format and plotting.} Every run writes one directory with a
+\texttt{manifest.json} (profile, hardware, git commit, image, configuration, levers and free-text
+notes) and JSON-lines files of per-step and per-query measurements, in a format frozen in week
+one and validated before plotting. Figures are produced by scripts from those directories only;
+no figure and no result file is edited by hand. Each figure's point is the median across runs of
+that run's statistic, with bars showing the min--max across runs.
+
+\paragraph{Fault injection.} Faults go through a pluggable backend (local Docker, Docker Swarm,
+or \texttt{tc netem} for delay and partition), selected per experiment and recorded in the
+results. F3 stops a replica and its sidecar; F4 kills both replicas of a shard. The same
+experiment code drives a single host or a Swarm cluster by switching the backend.
+
+\paragraph{Engineering process as part of the method.} A two-person project over a few weeks
+risks measuring a system whose pieces disagree about their interfaces. The cross-module contracts
+(gRPC services, the Go index interface, configuration keys and the results format) were frozen
+on day one, and every later change went through a numbered architecture decision record (eight
+in total). Each module was tested against fakes of its neighbours before integration, and a
+single command runs the whole test suite as a gate before any change. This matters for validity:
+a result can be traced to a commit, and a commit to the decision record that explains it.
+
+% ---------------------------------------------------------------------------------------------
+\section{Validity and reliability}\label{sec:method-validity}
+
+\paragraph{Internal validity.} The main threat is that something other than the variable under
+study changes the result. We controlled it in four ways. Every run starts on an empty cluster.
+Campaigns run one at a time with nothing else on the host; when a test suite run during an early
+F2 campaign visibly inflated lag, that rule was made strict. Controls test surprising results
+before they are believed (the F1 \texttt{efSearch} sweep). And bugs found in the measurement code
+are fixed and the affected runs redone, with the discarded runs kept outside the results tree
+and disclosed: a first F3 campaign whose recall sampling stalled offset sampling, an F2 inclusion
+poll that was one polling cycle late, and an F5 pilot run on an older image.
+
+\paragraph{Construct validity.} The question is whether the metrics measure the concepts. Recall
+against exact ground truth over the live set is the accepted measure of ANN quality in the
+streaming benchmark. Retrievability is defined operationally, as a user would observe it, rather
+than inferred from internal state; F2 then shows that the internal signal (the applied offset)
+is a conservative proxy for it. In F4, recall is measured against the full ground truth so that
+it captures what the client loses, and the router's coverage figure is checked against the true
+fraction of shards reachable in every query.
+
+\paragraph{External validity.} The results come from one host, one dataset and a one-million-vector
+slice. On one host, network delay between shards is container networking, and every shard shares
+the same cores, which is why F5 is stated as fan-out cost at fixed cores and why its result (more
+shards were faster up to $N = 4$) is explained by per-container CPU limits and not generalised to
+clusters. SIFT is not a modern embedding distribution~\cite{vibe2025}. The baselines are
+single-node hnswlib and periodic rebuild, not a live SPFresh or FreshDiskANN deployment. These
+limits are repeated in every figure caption and in the limitations section rather than left to the
+reader.
+
+\paragraph{Reliability and reproducibility.} Every point has at least three independent runs and
+the spread is drawn. Each run's manifest names the commit and container image it ran, so a number
+can be traced to the exact code. One script (\texttt{scripts/reproduce.sh}) fetches the dataset,
+builds the runbook and ground truth, runs the baselines and every campaign on a fresh cluster per
+run, and redraws the figures from a clean clone; on the same laptop it takes about 40 hours.
+
+\paragraph{Pre-registration.} Because the predictions were committed before code existed and are
+never edited, the paper cannot quietly turn a contradicted prediction into a confirmed one. Of the
+five figures, two matched (F3, F4), two matched in part (F1, F2) and one was contradicted (F5);
+the results chapter reports all five.
+
+\paragraph{Ethics.} The project uses a public descriptor dataset with no personal data and runs
+entirely on the team's own hardware. No human participants are involved.
+
+% ---------------------------------------------------------------------------------------------
+\section{The notion of original research}\label{sec:method-original}
+
+\subsection{What is new}
+
+The originality of the project is not in any one component. HNSW, the append-only log as source
+of truth, hash and centroid partitioning, and the streaming runbook all exist. What is new is
+their combination into a distributed vector store that is built and evaluated specifically on the
+questions the single-node literature leaves open, and the measurements that combination makes
+possible. To our knowledge, the following had not been published before this work:
+
+\begin{enumerate}
+  \item \textbf{Recall as a function of the fraction of shards reachable, per placement policy,
+    as a per-query distribution} (F4). Production systems return partial results when a shard
+    is down but do not say how much worse they are. We show that hash and centroid placement lose
+    the same mean recall while distributing the loss in opposite ways: everyone a little under
+    hash, some users nearly everything under centroid (46\% of queries below recall 0.1 with one
+    shard of four left, against 5\% for hash). The mean, which is what a dashboard would show,
+    hides the difference.
+  \item \textbf{An operational definition of freshness for similarity search, and its
+    measurement} (F2). We separate inclusion (the record has been applied) from retrievability
+    (a search actually returns it), measure both end to end, and find that the applied log
+    offset trails real searchability at low load: it is a conservative clock, safe for a
+    freshness floor but pessimistic as a report of lag.
+  \item \textbf{Recovery time of a vector-index replica against index size, for full log replay
+    versus checkpoint plus tail, with the crossover located} (F3), which tells an operator at
+    what size checkpointing is worth its disk.
+  \item \textbf{A degraded-coverage query contract} in which a distributed similarity query never
+    fails silently: it either reports exactly which partitions are missing or, on request, fails
+    loudly. F4 verifies that the reported coverage was correct for every query.
+  \item \textbf{The log-as-database pattern applied to derived state whose correctness is
+    graded.} Kreps~\cite{kreps2013log} and Kleppmann~\cite{kleppmann2017ddia} describe derived
+    views whose contents are right or wrong; an ANN index is ``right'' only to a degree (recall),
+    which is why freshness and partial availability need new definitions here at all.
+\end{enumerate}
+
+\subsection{What is deliberately not new}
+
+The index is unmodified hnswlib, and the workload format is the existing Big-ANN streaming
+runbook. Both choices are on purpose: they keep every measured effect attributable to the
+distributed layer, and they make the results comparable with prior work. The project also does
+not claim scaling to many machines, rebalancing under load, or ``massive'' data in the absolute
+sense; each of those is named as a limitation or as future work.
+
+\subsection{Contribution to the field}
+
+For researchers, the work adds three curves that did not exist (recall under partial availability
+by placement, retrievability lag against load and size, and recovery time against size by
+recovery mode) and a reusable harness that produces them from a schema-validated results format.
+The per-partition graphs can be replaced by any single-node streaming index, so the same harness
+can measure how FreshDiskANN- or SPFresh-style indexes behave once they are distributed.
+
+For practitioners, the findings translate into operating rules: checkpoint any replica beyond a few
+tens of thousands of vectors; choose hash placement when every user must degrade gracefully and
+centroid placement when lower latency matters more than worst-case users, knowing that centroid's
+speed is also bought with recall at a fixed probe count; and treat applied offsets as a safe but
+conservative freshness signal.
+
+Methodologically, the project shows that pre-registered predictions are practical in a short
+systems project. Three of the five predictions were partly or wholly wrong, and each of those
+contradictions became a finding (search effort in F1, conservative offsets in F2, parallelism
+under CPU limits in F5) instead of an embarrassment to explain away.
+
+\subsection{Why this team}
+
+The questions are about replication, recovery and failure semantics rather than about index
+algorithms, so the skills the method needs are those of distributed data infrastructure:
+log-based streaming (a Kafka-compatible broker, consumer groups, offsets), service development in
+Go and gRPC, containerised deployment, and careful measurement. The project itself is the
+evidence that the team could do this: a working system of four Go services, a Python index
+sidecar and an evaluation harness, built over five weeks against interfaces frozen on day one,
+with every later change recorded in a decision record, every module tested against fakes of its
+neighbours, and every prediction written before data. The hardware limit (one laptop) was known
+from the start and planned around, with a deployment design that lets the same experiments run on
+a multi-host cluster when one is available.
+\todo{Add one or two sentences per team member on relevant background (courses, work experience
+with Kafka/Redpanda, Go, vector search) and who led which track. Not filled in here because it is
+not recorded in the repository.}
+
+\subsection{Summary}
+
+The chapter set out five research questions drawn from the gaps in Chapter~2 and answered them with
+experimental systems research: a log-backed distributed vector store built as the instrument, a
+streaming benchmark workload, five controlled experiments with registered predictions, client-side
+measurement, at least three runs per point, and an explicit account of what one laptop can and
+cannot show. The following chapters present the implementation and the results.
