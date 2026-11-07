@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .client import Offsets, mono_us
+from .client import mono_us
 from .recall import K
 from .runner import Target
 from .writers import RunWriter
@@ -91,7 +91,7 @@ def probe(t: Target, vec: np.ndarray, id_: int, timeout_s: float, poll_s: float)
 
     def included() -> None:
         while mono_us() < deadline:
-            if Offsets.fastest(t.offsets.poll()).get(part, -1) > off:  # applied is the NEXT offset
+            if t.offsets.applied_past(part, off):  # applied is the NEXT offset
                 seen["inclusion"] = mono_us()
                 return
             time.sleep(poll_s)
@@ -128,6 +128,10 @@ def run_freshness(t: Target, background, w: RunWriter, *, base: np.ndarray, prel
             bg.start()
         try:
             for _ in range(plan.probes_per_rate):
+                if bg and not bg.is_alive() and bg.error is None:
+                    # Probes after this would carry insert_rate = rate with no background load.
+                    raise RuntimeError(f"background inserter ran out of ids at {bg.next_id} during the "
+                                       f"{rate:g}/s segment: lower --preload, the rates or --probes")
                 id_ = next(probe_ids)
                 graph = live + (bg.count if bg else 0)
                 rec = probe(t, base[id_], id_, plan.timeout_s, plan.poll_s)

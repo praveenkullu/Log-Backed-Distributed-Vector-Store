@@ -113,24 +113,50 @@ class Offsets:
     addrs: dict[str, str]
     timeout_s: float
     _stubs: dict = field(default_factory=dict)
+    _owners: dict = field(default_factory=dict)  # partition -> replicas that reported it
 
     @classmethod
     def from_template(cls, template: str, shards: int, rf: int, timeout_s: float) -> "Offsets":
         return cls({f"shard-{i}-r{j}": template % (i, j) for i in range(shards) for j in range(rf)}, timeout_s)
 
+    def _applied(self, name: str) -> dict[int, int] | None:
+        """One replica's {partition: applied}, or None if it is unreachable."""
+        stub = self._stubs.get(name)
+        if stub is None:
+            stub = self._stubs[name] = shard_pb2_grpc.ShardStub(grpc.insecure_channel(self.addrs[name]))
+        try:
+            r = stub.AppliedOffset(shard_pb2.AppliedOffsetRequest(), timeout=self.timeout_s)
+        except grpc.RpcError:
+            return None
+        return {int(p): int(o) for p, o in r.offset_by_partition.items()}
+
     def poll(self) -> dict[str, dict[int, int]]:
         """replica -> {partition: applied}. Unreachable replicas are left out."""
         out = {}
-        for name, addr in self.addrs.items():
-            stub = self._stubs.get(name)
-            if stub is None:
-                stub = self._stubs[name] = shard_pb2_grpc.ShardStub(grpc.insecure_channel(addr))
-            try:
-                r = stub.AppliedOffset(shard_pb2.AppliedOffsetRequest(), timeout=self.timeout_s)
-            except grpc.RpcError:
-                continue
-            out[name] = {int(p): int(o) for p, o in r.offset_by_partition.items()}
+        for name in self.addrs:
+            offs = self._applied(name)
+            if offs is not None:
+                out[name] = offs
         return out
+
+    def applied_past(self, part: int, off: int) -> bool:
+        """True once some replica owning `part` has applied offset `off` (F2 inclusion).
+
+        Asks only the partition's owners, one at a time, and stops at the first one past `off`.
+        A full poll() asks every replica before looking, which on Profile S made inclusion
+        detection one 8-RPC cycle late (about 20-30 ms) and put it after retrievability."""
+        owners = self._owners.get(part)
+        if owners is None:
+            polled = self.poll()
+            found = [n for n, offs in polled.items() if part in offs]
+            if found:
+                self._owners[part] = found
+            return any(polled[n][part] > off for n in found)
+        for name in owners:
+            offs = self._applied(name)
+            if offs is not None and offs.get(part, -1) > off:
+                return True
+        return False
 
     @staticmethod
     def slowest(polled: dict[str, dict[int, int]]) -> dict[int, int]:

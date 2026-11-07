@@ -64,7 +64,7 @@ if want f1; then
 fi
 
 if want f2; then
-  for size in 100000 500000; do for r in 1 2 3; do
+  for size in 100000 300000; do for r in 1 2 3; do
     log "F2 preload $size run $r/3"; fresh
     drive run --rm -T driver --profile single --figure f2 --data /dataset --preload $size \
       --insert-rates 0,1000,4000,8000 --probes 50 --notes "F2 run $r/3, 4 shards x RF2, hash, graph size $size + background"

@@ -230,6 +230,31 @@ def test_f2_probe_reports_injected_lag(dataset, tmp_path):
     assert fr[-1]["graph_size"] > fr[8]["graph_size"] > 500  # background inserts grow the graph
 
 
+def test_inclusion_asks_only_the_partition_owners():
+    """F2 inclusion: after one discovery poll, only replicas owning the partition are asked, and
+    the first one past the offset ends the check (a full poll made inclusion one cycle late)."""
+    held = {"shard-0-r0": {0: 5, 1: 5}, "shard-0-r1": {0: 7, 1: 7}, "shard-1-r0": {2: 9}, "shard-1-r1": {2: 9}}
+    asked = []
+    off = client.Offsets({n: "unused" for n in held}, 1.0)
+    off._applied = lambda name: asked.append(name) or held[name]
+    assert off.applied_past(0, 6)                      # discovery: polls all four
+    assert len(asked) == 4
+    asked.clear()
+    assert not off.applied_past(0, 7)                  # nobody past 7: both owners, nobody else
+    assert asked == ["shard-0-r0", "shard-0-r1"]
+    asked.clear()
+    held["shard-0-r0"][0] = 8
+    assert off.applied_past(0, 7) and asked == ["shard-0-r0"]   # stops at the first owner past it
+    assert not client.Offsets({}, 1.0).applied_past(3, 0)       # no owner reachable: not included
+
+
+def test_f2_fails_when_background_inserts_run_out(dataset, tmp_path):
+    """Probes after the inserter runs out of ids would be labelled with a rate they never saw."""
+    with pytest.raises(RuntimeError, match="ran out of ids"):
+        run_driver(dataset, tmp_path, Fakes(base_of(dataset)), "--figure", "f2", "--preload", "2900",
+                   "--insert-rates", "20000", "--probes", "40", "--probe-gap-s", "0.05", "--probe-timeout-s", "5")
+
+
 def test_f2_timeouts_are_recorded_not_dropped(dataset, tmp_path):
     def setup(fc):
         fc.lag_s = 60.0
