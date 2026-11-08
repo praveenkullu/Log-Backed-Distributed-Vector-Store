@@ -48,7 +48,7 @@ done
 built=$(docker image inspect vectorstore/driver:dev --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null \
   | sed -n 's/^GIT_SHA=//p')
 if [ -n "$built" ] && git cat-file -e "$built^{commit}" 2>/dev/null; then
-  if git diff --quiet "$built" HEAD -- cmd internal proto sidecar eval deploy go.mod go.sum; then
+  if git diff --quiet "$built" HEAD -- cmd internal proto sidecar eval deploy go.mod go.sum ':!*.md'; then
     ok "images built from ${built:0:7}; no code change since"
   else
     fail "images built from ${built:0:7}, code changed since (make images)"
