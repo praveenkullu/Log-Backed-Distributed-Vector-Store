@@ -8,6 +8,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"regexp"
 	"slices"
@@ -39,6 +40,7 @@ type Config struct {
 	TailBufferEnabled   bool          // VS_TAIL_BUFFER_ENABLED
 	TailBufferMax       int           // VS_TAIL_BUFFER_MAX
 	InsertBatchSize     int           // VS_INSERT_BATCH_SIZE
+	ConsumerFetchMax    int           // VS_CONSUMER_FETCH_MAX_BYTES (ADR-009)
 	CheckpointInterval  time.Duration // VS_CHECKPOINT_INTERVAL_SEC; 0 disables checkpointing
 	CheckpointDir       string        // VS_CHECKPOINT_DIR
 	ShardAddrTemplate   string        // VS_SHARD_ADDR_TEMPLATE
@@ -114,6 +116,14 @@ var keys = []key{
 	}},
 	{"VS_TAIL_BUFFER_MAX", "10000", setInt(func(c *Config) *int { return &c.TailBufferMax }, 0)},
 	{"VS_INSERT_BATCH_SIZE", "100", setInt(func(c *Config) *int { return &c.InsertBatchSize }, 1)},
+	{"VS_CONSUMER_FETCH_MAX_BYTES", "8388608", func(c *Config, v string) error {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1<<20 || n > math.MaxInt32 {
+			return fmt.Errorf("want an integer in [1048576, 2147483647], got %q", v)
+		}
+		c.ConsumerFetchMax = n
+		return nil
+	}},
 	{"VS_CHECKPOINT_INTERVAL_SEC", "300", setDuration(func(c *Config) *time.Duration { return &c.CheckpointInterval }, time.Second)},
 	{"VS_CHECKPOINT_DIR", "/data/checkpoints", setString(func(c *Config) *string { return &c.CheckpointDir }, false)},
 	{"VS_SHARD_ADDR_TEMPLATE", "shard-%d-r%d:50051", func(c *Config, v string) error {

@@ -17,8 +17,12 @@ type KafkaSource struct {
 	client *kgo.Client
 }
 
-func NewKafkaSource(brokers []string, topic, clientID string) (*KafkaSource, error) {
-	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers...), kgo.ClientID(clientID))
+// fetchMaxBytes bounds what one fetch may return across all assigned partitions, and only one
+// fetch is in flight at a time (ADR-009). franz-go's 50 MB default let a replica owning all 64
+// partitions buffer enough during backlog replay to be OOM-killed at a 256 MiB limit.
+func NewKafkaSource(brokers []string, topic, clientID string, fetchMaxBytes int) (*KafkaSource, error) {
+	opts := append([]kgo.Opt{kgo.SeedBrokers(brokers...), kgo.ClientID(clientID)}, kafkaFetchOpts(fetchMaxBytes)...)
+	cl, err := kgo.NewClient(opts...)
 	if err != nil {
 		return nil, fmt.Errorf("consumer: kafka client: %w", err)
 	}
@@ -59,3 +63,17 @@ func (s *KafkaSource) Poll(ctx context.Context) (Fetch, error) {
 }
 
 func (s *KafkaSource) Close() { s.client.Close() }
+
+// kafkaFetchOpts: the per-partition cap stays at franz-go's 1 MiB default unless the total is
+// smaller (it never is: VS_CONSUMER_FETCH_MAX_BYTES is at least 1 MiB).
+func kafkaFetchOpts(fetchMaxBytes int) []kgo.Opt {
+	part := int32(1 << 20)
+	if int32(fetchMaxBytes) < part {
+		part = int32(fetchMaxBytes)
+	}
+	return []kgo.Opt{
+		kgo.FetchMaxBytes(int32(fetchMaxBytes)),
+		kgo.FetchMaxPartitionBytes(part),
+		kgo.MaxConcurrentFetches(1),
+	}
+}

@@ -46,10 +46,10 @@ state rebuilt by replaying the log.
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
   reproduce.sh not yet run end to end. Weekly notes exist for weeks 1–3.
   `cloud_vm` backend only if Profile C is used.
-- ADRs 001–008 in `docs/adr/` amend the contracts (contract v1.4). ADR-006 adds optional
+- ADRs 001–009 in `docs/adr/` amend the contracts (contract v1.5). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
   ADR-008 adds `IndexSidecar.SearchMany` and the optional `index.MultiSearcher`, which cut
-  router p50 from 11 to 3.4 ms.
+  router p50 from 11 to 3.4 ms; ADR-009 adds `VS_CONSUMER_FETCH_MAX_BYTES` (bounded log fetch).
 - F1 baseline campaign is in `results/` (git-ignored): single-node recall 0.983; rebuild
   every 64/128/256 steps 0.828/0.717/0.321. Baseline T_run ≈ 14 min, system T_run ≈ 117 min.
 - Workflow: finish one module, commit, then stop for the user to compact.

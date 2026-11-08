@@ -31,8 +31,8 @@ func TestDumpHasEveryKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := c.Dump()
-	if len(d) != len(Keys()) || len(d) != 31 {
-		t.Fatalf("Dump has %d keys, contract has %d (want 31)", len(d), len(Keys()))
+	if len(d) != len(Keys()) || len(d) != 32 {
+		t.Fatalf("Dump has %d keys, contract has %d (want 32)", len(d), len(Keys()))
 	}
 	for _, k := range Keys() {
 		if _, ok := d[k]; !ok {
@@ -116,5 +116,23 @@ func TestRequireShard(t *testing.T) {
 	c, _ := LoadFrom(nil)
 	if err := c.RequireShard(); err == nil {
 		t.Fatal("VS_SHARD_ID has no default; RequireShard must fail without it")
+	}
+}
+
+func TestConsumerFetchMax(t *testing.T) {
+	c, err := LoadFrom(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ConsumerFetchMax != 8<<20 {
+		t.Errorf("default VS_CONSUMER_FETCH_MAX_BYTES = %d, want %d", c.ConsumerFetchMax, 8<<20)
+	}
+	if c, err := LoadFrom([]string{"VS_CONSUMER_FETCH_MAX_BYTES=2097152"}); err != nil || c.ConsumerFetchMax != 2<<20 {
+		t.Errorf("override: %v, %d", err, c.ConsumerFetchMax)
+	}
+	for _, bad := range []string{"1048575", "2147483648", "8m", "-1"} {
+		if _, err := LoadFrom([]string{"VS_CONSUMER_FETCH_MAX_BYTES=" + bad}); err == nil {
+			t.Errorf("VS_CONSUMER_FETCH_MAX_BYTES=%s accepted", bad)
+		}
 	}
 }

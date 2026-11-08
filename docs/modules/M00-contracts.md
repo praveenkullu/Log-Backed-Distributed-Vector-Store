@@ -170,7 +170,7 @@ Exceeding it returns `ErrAtCapacity`; the shard must log and fail loudly, never 
 
 ## Contract 3 — config keys
 
-**Contract version v1.4** (ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets; ADR-004 added `VS_ROUTER_PROBE`; ADR-008 added the optional `index.MultiSearcher` and `IndexSidecar.SearchMany`).
+**Contract version v1.5** (ADR-009 added `VS_CONSUMER_FETCH_MAX_BYTES`; ADR-002 changed the `VS_SIDECAR_ADDR` default; ADR-003 added `index.PartitionNamespace` and defined applied offsets; ADR-004 added `VS_ROUTER_PROBE`; ADR-008 added the optional `index.MultiSearcher` and `IndexSidecar.SearchMany`).
 
 Every key is read via `internal/config` only. No `localhost`, no hardcoded IPs, no hardcoded
 timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` feeds
@@ -199,6 +199,7 @@ timeouts anywhere in the tree (PROJECT_PLAN §5 rules 1–2). `config.Dump()` fe
 | `VS_TAIL_BUFFER_ENABLED` | `false` | M3 | Week-2 check decides; default off |
 | `VS_TAIL_BUFFER_MAX` | `10000` | M3 | Hard cap on buffered vectors |
 | `VS_INSERT_BATCH_SIZE` | `100` | M3 | Vectors per `AddBatch` |
+| `VS_CONSUMER_FETCH_MAX_BYTES` | `8388608` | M3 | Most bytes one log fetch returns, all partitions together; one fetch in flight (ADR-009) |
 | `VS_CHECKPOINT_INTERVAL_SEC` | `300` | M3 | 0 disables checkpointing |
 | `VS_CHECKPOINT_DIR` | `/data/checkpoints` | M3 | Snapshot location |
 | `VS_SHARD_ADDR_TEMPLATE` | `shard-%d-r%d:50051` | M5 | How the router addresses shards |

@@ -66,7 +66,7 @@ func run(cfg config.Config, logger *slog.Logger) error {
 	}
 	defer idx.Close()
 
-	src, err := consumer.NewKafkaSource(cfg.LogBrokers, cfg.LogTopic, cfg.ReplicaName())
+	src, err := consumer.NewKafkaSource(cfg.LogBrokers, cfg.LogTopic, cfg.ReplicaName(), cfg.ConsumerFetchMax)
 	if err != nil {
 		return err
 	}

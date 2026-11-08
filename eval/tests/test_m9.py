@@ -333,7 +333,7 @@ def test_exact_gt_matches_m7_ground_truth(dataset):
 
 def test_resolved_config_rejects_unknown_keys():
     cfg = manifest.resolved_config({"VS_PROFILE": "lan"})
-    assert cfg["VS_PROFILE"] == "lan" and cfg["VS_PARTITIONS"] == "64" and len(cfg) == 31
+    assert cfg["VS_PROFILE"] == "lan" and cfg["VS_PARTITIONS"] == "64" and len(cfg) == 32
     with pytest.raises(ValueError, match="VS_PARTITONS"):
         manifest.resolved_config({"VS_PARTITONS": "8"})
 
