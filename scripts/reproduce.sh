@@ -35,6 +35,8 @@ fresh() {
   $DC down -v --remove-orphans >/dev/null 2>&1 || true
   make -s render PROFILE=single SET="$*"
   $DC up -d
+  # Services retry on their own, but the producer gives up at once if the broker is not up yet.
+  timeout 120 $DC exec -T redpanda rpk cluster health --watch --exit-when-healthy >/dev/null
 }
 drive() { $DC "$@"; }
 
