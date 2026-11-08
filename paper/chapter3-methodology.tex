@@ -1,6 +1,9 @@
 % Chapter 3: Research Design and Methodology (LTU MCS7033 report).
-% Fragment for a report/book class: \input{chapter3-methodology} after Chapter 2. Citation keys are
-% from refs.bib. In the two-column article (main.tex) \chapter does not exist; use \section there.
+% Fragment for a report/book class: \input{chapter3-methodology} after Chapter 2. In the two-column
+% article (main.tex) \chapter does not exist; use \section there.
+% References: this chapter carries its own numbered list, continuing from Chapters 1-2, so it
+% starts at [23] (\setcounter{enumiv}{22} below) and is in order of first citation. Entries are
+% copied from refs.bib; keep the two in step. Do not also run BibTeX for these keys.
 % Every number here is taken from docs/predictions.md and paper/main.tex; do not edit one without
 % the other.
 \providecommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -455,3 +458,65 @@ experimental systems research: a log-backed distributed vector store built as th
 streaming benchmark workload, five controlled experiments with registered predictions, client-side
 measurement, at least three runs per point, and an explicit account of what one laptop can and
 cannot show. The following chapters present the implementation and the results.
+
+% ---------------------------------------------------------------------------------------------
+\begingroup
+\providecommand{\bibname}{}\renewcommand{\bibname}{References}  % report/book class heading
+\begin{thebibliography}{99}
+\setcounter{enumiv}{22}
+
+\bibitem{singh2021freshdiskann}
+A.~Singh, S.~J.~Subramanya, R.~Krishnaswamy, and H.~V.~Simhadri, ``FreshDiskANN: A fast and
+accurate graph-based ANN index for streaming similarity search,'' arXiv:2105.09613, 2021.
+
+\bibitem{xu2023spfresh}
+Y.~Xu, H.~Liang, J.~Li, S.~Xu, Q.~Chen, Q.~Zhang, C.~Li, Z.~Yang, F.~Yang, Y.~Yang, P.~Cheng, and
+M.~Yang, ``SPFresh: Incremental in-place update for billion-scale vector search,'' in
+\emph{Proc. 29th ACM Symp. Operating Systems Principles (SOSP)}, 2023.
+
+\bibitem{ipdiskann2025}
+H.~Xu, M.~Dobson~Manohar, P.~A.~Bernstein, B.~Chandramouli, R.~Wen, and H.~V.~Simhadri,
+``In-place updates of a graph index for streaming approximate nearest neighbor search,''
+arXiv:2502.13826, 2025.
+
+\bibitem{lsmvec2025}
+D.~Mo, S.~Zhong, Y.~Qian, and S.~Luo, ``LSM-Vec: A memory-efficient disk-based system for
+large-scale dynamic vector search,'' arXiv:2505.17152, 2025.
+
+\bibitem{ubis}
+Y.~Lai, S.~Huang, and S.~Wang, ``Updatable balanced index for stable streaming similarity search
+over large-scale fresh vectors,'' arXiv:2602.00563, 2026.
+
+\bibitem{batann2026}
+N.~A.~Dang, B.~Landrum, and K.~Birman, ``Passing the baton: High throughput distributed
+disk-based vector search with BatANN,'' arXiv:2512.09331, 2025.
+
+\bibitem{malkov2018hnsw}
+Yu.~A.~Malkov and D.~A.~Yashunin, ``Efficient and robust approximate nearest neighbor search using
+hierarchical navigable small world graphs,'' \emph{IEEE Trans. Pattern Analysis and Machine
+Intelligence}, vol.~42, no.~4, pp.~824--836, 2020.
+
+\bibitem{kreps2013log}
+J.~Kreps, ``The log: What every software engineer should know about real-time data's unifying
+abstraction,'' LinkedIn Engineering blog, 2013.
+
+\bibitem{kleppmann2017ddia}
+M.~Kleppmann, \emph{Designing Data-Intensive Applications}. O'Reilly Media, 2017.
+
+\bibitem{simhadri2024neurips23}
+H.~V.~Simhadri \emph{et al.}, ``Results of the Big ANN: NeurIPS'23 competition,''
+arXiv:2409.17424, 2024.
+
+\bibitem{bigannbench}
+``Big ANN Benchmarks,'' \texttt{https://github.com/harsha-simhadri/big-ann-benchmarks}.
+
+\bibitem{jegou2011pq}
+H.~J\'egou, M.~Douze, and C.~Schmid, ``Product quantization for nearest neighbor search,''
+\emph{IEEE Trans. Pattern Analysis and Machine Intelligence}, vol.~33, no.~1, pp.~117--128, 2011.
+
+\bibitem{vibe2025}
+E.~J\"a\"asaari, V.~Hyv\"onen, M.~Ceccarello, T.~Roos, and M.~Aum\"uller, ``VIBE: Vector index
+benchmark for embeddings,'' arXiv:2505.17810, 2025.
+
+\end{thebibliography}
+\endgroup
