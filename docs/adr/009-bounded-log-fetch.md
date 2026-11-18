@@ -55,5 +55,14 @@ The owner chose to tune and re-run rather than report the slowdown. Decision 2 b
 Peak buffered payload is 2 × `VS_CONSUMER_FETCH_MAX_BYTES` (16 MiB at the default), which is
 still far below the ~50 MB that caused the OOM. It stays a constant in `internal/consumer`, as
 the 1 was, so no config key is added and the contract stays at v1.5. `TestKafkaSourceFetchBounds`
-now expects 2. The 1-shard `scripts/capacity.sh` case (the original OOM) is re-checked, and F3
-is re-run in full on the new value.
+now expects 2.
+
+Result (2026-11-18, commit e0cfa3e). The 1-shard `scripts/capacity.sh` case (the original OOM)
+loaded 1M vectors in 959 s with both shard replicas at 66–82 MiB of 256 MiB and no OOM kill. The
+F3 re-run (24 runs, `reproduce.sh --only f3`) recovered most of the slowdown. Full replay medians
+at 8.75k/27.5k/102.5k/250k vectors were 5.8/13.9/70.9/215.5 s, against 5.2/13.6/68.4/204.4 s
+unbounded and 5.6/15.8/82.2/251.1 s with one fetch. At 250k the min–max range (202–218 s) now
+overlaps the unbounded one. Checkpoint plus tail stayed at 5.0–8.9 s. The crossover is ≈16.4k
+vectors (unbounded ≈18.9k). It moves this much because the checkpoint line is flat noise, so the
+crossover is only meaningful to a few thousand vectors. The one-fetch runs are archived outside
+the repo, in `reproduce-f3-maxfetch1-20261109/`.
