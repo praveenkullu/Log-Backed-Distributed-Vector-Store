@@ -40,3 +40,20 @@ Rule 4 (every limit comes from `internal/config`) means the bound must be a conf
   paper's figures and the code agree. Live-ingest runs never had more than about one fetch of
   backlog, so no figure is expected to move beyond run-to-run noise. If one does, that is reported.
 - A shard that falls far behind now catches up at a bounded memory cost instead of crash-looping.
+
+## Amendment (2026-11-17): two concurrent fetches
+
+The reproduce run on this ADR (2026-11-08 to 11-10) moved one figure beyond noise. F1, F2, F4
+and F5 at N ≤ 4 stayed within run-to-run noise. In F3, full replay became about 20–23% slower
+at 100k vectors and above (for example 204 s → 251 s), with non-overlapping min–max bars, while
+checkpoint-plus-tail replay stayed at 4–9 s. The cause is `MaxConcurrentFetches(1)`: franz-go
+counts a fetch that has been buffered but not yet polled against the limit, so no new fetch was
+issued while the previous one was being applied, and fetching and applying alternated.
+
+The owner chose to tune and re-run rather than report the slowdown. Decision 2 becomes
+`kgo.MaxConcurrentFetches(2)`: the next fetch is in flight while the previous one is applied.
+Peak buffered payload is 2 × `VS_CONSUMER_FETCH_MAX_BYTES` (16 MiB at the default), which is
+still far below the ~50 MB that caused the OOM. It stays a constant in `internal/consumer`, as
+the 1 was, so no config key is added and the contract stays at v1.5. `TestKafkaSourceFetchBounds`
+now expects 2. The 1-shard `scripts/capacity.sh` case (the original OOM) is re-checked, and F3
+is re-run in full on the new value.

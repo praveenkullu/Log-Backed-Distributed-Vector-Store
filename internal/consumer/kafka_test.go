@@ -25,7 +25,7 @@ func TestKafkaSourceFetchBounds(t *testing.T) {
 			t.Errorf("%s = %v, want %d", c.name, got, c.want)
 		}
 	}
-	if got := src.client.OptValue(kgo.MaxConcurrentFetches); got != 1 {
-		t.Errorf("MaxConcurrentFetches = %v, want 1", got)
+	if got := src.client.OptValue(kgo.MaxConcurrentFetches); got != 2 {
+		t.Errorf("MaxConcurrentFetches = %v, want 2", got)
 	}
 }
