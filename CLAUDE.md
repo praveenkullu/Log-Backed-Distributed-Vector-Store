@@ -8,7 +8,7 @@ A two-person, nine-week course project (LTU MCS7033): a **log-backed distributed
 A durable append-only log (Redpanda) is the source of truth, and the sharded HNSW index is derived
 state rebuilt by replaying the log.
 
-**Status (2026-10-23), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
+**Status (2026-11-19), five-week schedule in PROJECT_PLAN §6a, due ~2026-11-25:**
 - Done and tested with fakes: M0 contracts, M1 sidecar (`sidecar/`, `internal/index/sidecar`),
   M2 placement, M3 consumer + `cmd/producer`, M4 `cmd/shard`, M5 `cmd/router` + `cmd/admin`,
   M7 data (SIFT1M in `data/sift1m/`, runbook, GT `gt-q1000`), M8 baselines, M9 driver
@@ -40,11 +40,17 @@ state rebuilt by replaying the log.
 - **F5 done (2026-11-07):** 24 runs, drawn, outcome row filled (contradicted: latency falls with N up
   to 4 under per-container CPU caps; centroid 2–2.5× faster at recall 0.951). All five figures and
   every paper section are written; `check-abstract.sh` passes; refs verified; `make check` green and `make demo` passes on the real
-  stack (2026-11-07, ~25 s). Next, week 4/5: reproduce.sh end to end (~40 h of machine time),
+  stack (2026-11-07, ~25 s). Next, week 4/5 (reproduce.sh done, see week 4 below):
   paper polish on Overleaf, code freeze and release tag.
+- **Week 4 (2026-11-08 to 11-19), docs/weekly-notes/2026-11-11.md:** M6 `capacity.sh`/`preflight.sh`
+  done; ADR-009 (bounded fetch, then `MaxConcurrentFetches(2)` amendment) fixed the 1-shard OOM.
+  `reproduce.sh --profile single` ran end to end; **every figure in `paper/figures/` now comes
+  from it** (be8b949 for F1/F2/F4/F5, e0cfa3e `--only f3`), all manifests clean. Paper, README
+  and predictions synced to those CSVs (F3 crossover ≈16.4k; F5 N = 8 reported as noisy).
+  Next: code freeze, final `make check`/`make demo`, release tag, Overleaf compile.
 - **M12 drafted (2026-11-06):** README v1, `paper/main.tex` + `refs.bib` (LaTeX; no TeX on this
   laptop, compile on Overleaf), `paper/check-abstract.sh`, `scripts/demo.sh`, `scripts/reproduce.sh`.
-  reproduce.sh not yet run end to end. Weekly notes exist for weeks 1–3.
+  reproduce.sh ran end to end (week 4). Weekly notes exist for weeks 1–4.
   `cloud_vm` backend only if Profile C is used.
 - ADRs 001–009 in `docs/adr/` amend the contracts (contract v1.5). ADR-006 adds optional
   per-query recall to `latency.jsonl`; ADR-007 adds the `noop` event backend and `params.action`;
