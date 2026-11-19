@@ -89,11 +89,11 @@ table there also lists the predictions that were wrong.
 
 | Figure | Result |
 |---|---|
-| F1: recall under streaming updates | Flat at 0.99997 (p50/p99/p999 8.6/23.0/28.1 ms); rebuild saw-tooths to 0.32–0.83. The system beat single-node hnswlib (0.983), the opposite of the prediction. An efSearch sweep shows why: 64 small graphs at ef 64 is more search effort than one big graph, and single-node reaches 0.9996 at ef 512 (`f1-efsweep`). |
-| F2: retrievability freshness | Retrievability p50 20 ms at rest, 184 ms (p99 921 ms) at 8k inserts/s, with a knee once ingest exceeds sustained throughput (~370k vectors at 8k/s). Surprise: at low load a vector is searchable *before* its applied offset moves, because offsets advance per fetch, so offsets are a conservative freshness clock. |
+| F1: recall under streaming updates | Flat at 0.99997 (p50/p99/p999 8.3/22.0/26.6 ms); rebuild saw-tooths to 0.32–0.83. The system beat single-node hnswlib (0.983), the opposite of the prediction. An efSearch sweep shows why: 64 small graphs at ef 64 is more search effort than one big graph, and single-node reaches 0.9996 at ef 512 (`f1-efsweep`). |
+| F2: retrievability freshness | Retrievability p50 20 ms at rest, 183 ms (p99 726 ms) at 8k inserts/s, with a knee once ingest exceeds sustained throughput (~370k vectors at 8k/s). Surprise: at low load a vector is searchable *before* its applied offset moves, because offsets advance per fetch, so offsets are a conservative freshness clock. |
 | F3: recovery time | Checkpoint + log-tail replay: 5–9 s at every size. Full replay: linear, 216 s for a 250k-vector replica. The lines cross near 16k vectors. |
 | F4: recall vs. shards reachable | Same mean recall for both placements (0.25 with 1 of 4 shards), very different distributions: hash loses evenly (y = x); centroid leaves 46% of queries with recall < 0.1. The router's `coverage` matched the fraction reachable in every query. |
-| F5: fan-out cost at fixed cores | Contradicted the prediction: with one sequential client, adding shards *lowered* latency up to N = 4 (hash p99 35.9 → 22.1 ms), because each container is CPU-capped and fan-out buys parallelism; the cost shows only at N = 8, once the host's cores are oversubscribed. Centroid is 2–2.5× faster than hash at every N, at recall 0.951 vs 0.99997 (probe 8): a trade-off, not a free win. |
+| F5: fan-out cost at fixed cores | Contradicted the prediction: with one sequential client, adding shards *lowered* latency up to N = 4 (hash p99 34.8 → 22.0 ms), because each container is CPU-capped and fan-out buys parallelism; the cost shows only at N = 8, once the host's cores are oversubscribed, and that point is noisy (hash 59–93 QPS across runs). Centroid has 2–3× lower p50 than hash at every N, at recall 0.951 vs 0.99997 (probe 8): a trade-off, not a free win. |
 
 The paper is in `paper/main.tex`, with figures in `paper/figures/`.
 
