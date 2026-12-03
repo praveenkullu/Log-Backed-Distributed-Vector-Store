@@ -432,6 +432,9 @@ F5 & p99 grows with $N$; hash grows faster than centroid & No: latency falls wit
         cut them to 100 queries), and F2's 8k/s point at the larger graph saturates the host.
   \item \textbf{Not built.} Partition moves under load (F6) were cut for time, so we make no
         claim about rebalancing.
+  \item \textbf{Full-restart routing.} After all shards restart at once, the router briefly
+        misroutes requests (about 25\,s). Shards reject them and coverage reports the gap, so
+        answers stay correct, but we did not find the cause.
 \end{itemize}
 
 % ---------------------------------------------------------------------------------------------
