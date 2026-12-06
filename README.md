@@ -9,12 +9,72 @@ streaming runbook, 3 runs per series).* Under 999,847 inserts and 908,588 delete
 stays at **0.99997**. An index rebuilt every 64/128/256 steps averages 0.83/0.72/0.32, because
 everything written since the last rebuild is invisible to it.
 
-## The demo (about two minutes)
+## Getting started
+
+### Prerequisites
+
+- Linux (or macOS) with **Docker Engine and Docker Compose v2**. The Docker daemon must be
+  running (`sudo systemctl start docker`) and your user must be able to run `docker` without sudo.
+- **Python 3** with `venv`, and a **C++ compiler** (hnswlib is built from source).
+- `curl`, `make` and `git`.
+- **Go 1.26** only for `make check` or running services outside Docker; the images build Go
+  themselves.
+- About 4 cores, 8 GB of RAM and 2 GB of free disk (SIFT1M with its derived files is ~1 GB).
+
+### 1. Clone
 
 ```
-make images && make sidecar-deps      # once
+git clone https://github.com/praveenkullu/Log-Backed-Distributed-Vector-Store.git
+cd Log-Backed-Distributed-Vector-Store
+```
+
+### 2. Python environment
+
+```
+make sidecar-deps                              # creates .venv with hnswlib and gRPC
+.venv/bin/pip install -r eval/requirements.txt # numpy, scipy, faiss for the dataset tools
+```
+
+### 3. Dataset (SIFT1M)
+
+`data/` is not committed. Download SIFT1M and build the clustered runbook:
+
+```
+.venv/bin/python eval/datasets/fetch.py --out data/sift1m
+.venv/bin/python eval/runbooks/make_runbook.py --base data/sift1m/base.fbin --out data/sift1m
+```
+
+That is all the demo needs. The experiments also need exact ground truth:
+
+```
+.venv/bin/python eval/gt/compute.py --data data/sift1m --queries 1000 --out data/sift1m/gt-q1000
+```
+
+File formats are described in `eval/runbooks/README.md`.
+
+### 4. Build the images
+
+```
+make images      # vectorstore/go, vectorstore/sidecar, vectorstore/driver
+```
+
+### 5. Run the demo
+
+```
 make demo
 ```
+
+It replaces any running stack, takes about two minutes, and ends with `CRITERION PASS`. On a
+slow machine use `DEMO_VECTORS=20000 make demo`.
+
+### 6. Next steps
+
+```
+make check                 # tests with fakes; no cluster needed
+make up PROFILE=single     # leave the full stack running (make down PROFILE=single to stop)
+```
+
+## The demo (about two minutes)
 
 The demo:
 1. Ingests 50k vectors into the log.
