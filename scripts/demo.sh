@@ -12,6 +12,10 @@ say "fresh 4-shard x RF2 cluster (Redpanda log + 8 shard replicas + router)"
 make -s render PROFILE=single
 $DC down -v --remove-orphans >/dev/null 2>&1 || true
 $DC up -d >/dev/null 2>&1
+for _ in $(seq 60); do   # the producer does not retry topic creation: wait for the broker first
+  $DC exec -T redpanda rpk cluster health 2>/dev/null | grep -q 'Healthy:.*true' && break
+  sleep 1
+done
 
 say "ingest $N SIFT vectors into the log; replicas consume and index them"
 $DC run --rm -T --entrypoint producer driver --data /dataset/base-clustered.fbin --load "$N" >/dev/null
